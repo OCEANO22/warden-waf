@@ -35,11 +35,31 @@ USE_POSTGRES = bool(DATABASE_URL)
 
 def get_db():
     if USE_POSTGRES:
-        return psycopg2.connect(DATABASE_URL)
+        return psycopg2.connect(DATABASE_URL, connect_timeout=10)
     return sqlite3.connect(DB_FILE)
 
 def q(query: str) -> str:
     return query.replace("?", "%s") if USE_POSTGRES else query
+
+# --- HELPER HAK AKSES ROLE (RBAC) ---
+def can_view_all_resources(role: str) -> bool:
+    """Semua role staf/pengelola (selain user biasa) dapat memantau seluruh domain, log, dan blokir IP."""
+    return role != "user"
+
+def can_add_domain(role: str) -> bool:
+    return role in ("admin", "operator", "user")
+
+def can_edit_domain(role: str) -> bool:
+    return role in ("admin", "operator")
+
+def can_approve_domain(role: str) -> bool:
+    return role in ("admin", "moderator")
+
+def can_manage_global_bans(role: str) -> bool:
+    return role in ("admin", "moderator")
+
+def can_manage_own_bans(role: str) -> bool:
+    return role == "user"
 
 def get_client_ip(request: Request) -> str:
     """Mengambil IP asli pengunjung meskipun melewati CDN (Cloudflare) atau load balancer Render."""
@@ -356,7 +376,6 @@ def ban_ip_with_escalation(ip: str, domain: str, reason: str, custom_duration_se
     }
 
 def check_and_record_rate_limit(ip: str, limit: int) -> bool:
-    """Mencatat permintaan di database agar konsisten di seluruh worker."""
     now = time.time()
     window_start = now - TIME_WINDOW
     conn = get_db()
@@ -405,7 +424,7 @@ def is_valid_clearance(cookie_val: Optional[str], user_agent: str) -> bool:
     except Exception:
         return False
 
-# --- HALAMAN LOGIN & PANEL WARDEN (WAJIB LOGIN DULU) ---
+# --- HALAMAN LOGIN & PANEL WARDEN ---
 @app.get("/panel-warden/login", response_class=HTMLResponse)
 async def panel_login_ui(request: Request):
     if verify_admin_session(request):
@@ -627,13 +646,13 @@ def delete_registered_user(target_username: str, request: Request):
     conn.close()
     return {"status": "success", "message": f"User {target_username} berhasil dihapus"}
 
-# --- ENDPOINT API MANAJEMEN DOMAIN ---
+# --- ENDPOINT API MANAJEMEN DOMAIN (RBAC) ---
 @app.get("/admin/api/domains")
 def get_all_domains(request: Request):
     session = require_session(request)
     conn = get_db()
     cursor = conn.cursor()
-    if session["role"] == 'admin':
+    if can_view_all_resources(session["role"]):
         cursor.execute("SELECT domain, origin_server, waf_enabled, rate_limit, status, owner, auto_ban_minutes FROM clients ORDER BY domain ASC")
     else:
         cursor.execute(
@@ -659,6 +678,10 @@ def get_all_domains(request: Request):
 @app.post("/admin/api/domains")
 def add_domain(config: ClientConfig, request: Request):
     session = require_session(request)
+    role = session["role"]
+    if not can_add_domain(role):
+        raise HTTPException(status_code=403, detail=f"Role '{role}' tidak memiliki izin menambahkan domain baru")
+
     conn = get_db()
     cursor = conn.cursor()
 
@@ -673,8 +696,9 @@ def add_domain(config: ClientConfig, request: Request):
     elif not origin.startswith(("http://", "https://")):
         origin = f"https://{origin}"
 
-    status = 'approved' if session["role"] == 'admin' else 'pending'
-    waf_status = bool(config.waf_enabled) if session["role"] == 'admin' else False
+    is_privileged_creator = role in ("admin", "operator")
+    status = 'approved' if is_privileged_creator else 'pending'
+    waf_status = bool(config.waf_enabled) if is_privileged_creator else False
     auto_ban_val = config.auto_ban_minutes if config.auto_ban_minutes is not None else 0
 
     if USE_POSTGRES:
@@ -703,8 +727,10 @@ def add_domain(config: ClientConfig, request: Request):
 @app.put("/admin/api/domains/{target_domain}")
 def update_domain(target_domain: str, config: ClientUpdateConfig, request: Request):
     session = require_session(request)
-    if session["role"] != 'admin':
-        raise HTTPException(status_code=403, detail="Hanya admin yang dapat mengedit konfigurasi domain")
+    role = session["role"]
+    if not can_edit_domain(role):
+        raise HTTPException(status_code=403, detail="Hanya admin atau operator yang dapat mengedit konfigurasi domain")
+
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute(q("SELECT domain FROM clients WHERE domain=?"), (target_domain,))
@@ -732,8 +758,8 @@ def update_domain(target_domain: str, config: ClientUpdateConfig, request: Reque
 @app.put("/admin/api/domains/{target_domain}/approve")
 def approve_domain(target_domain: str, request: Request):
     session = require_session(request)
-    if session["role"] != 'admin':
-        raise HTTPException(status_code=403, detail="Akses ditolak")
+    if not can_approve_domain(session["role"]):
+        raise HTTPException(status_code=403, detail="Hanya admin atau moderator yang dapat menyetujui (ACC) domain")
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute(q("UPDATE clients SET status='approved', waf_enabled=TRUE WHERE domain=?"), (target_domain,))
@@ -745,9 +771,13 @@ def approve_domain(target_domain: str, request: Request):
 @app.delete("/admin/api/domains/{target_domain}")
 def delete_domain(target_domain: str, request: Request):
     session = require_session(request)
+    role = session["role"]
+    if role not in ("admin", "user"):
+        raise HTTPException(status_code=403, detail=f"Role '{role}' tidak memiliki izin menghapus domain")
+
     conn = get_db()
     cursor = conn.cursor()
-    if session["role"] == 'admin':
+    if role == 'admin':
         cursor.execute(q("DELETE FROM clients WHERE domain=?"), (target_domain,))
     else:
         cursor.execute(q("DELETE FROM clients WHERE domain=? AND owner=?"), (target_domain, session["username"]))
@@ -756,13 +786,13 @@ def delete_domain(target_domain: str, request: Request):
     conn.close()
     return {"message": "Domain dihapus"}
 
-# --- ENDPOINT LOG SERANGAN (SCOPED BY ROLE & OWNER) ---
+# --- ENDPOINT LOG SERANGAN (RBAC) ---
 @app.get("/admin/api/logs")
 def get_attack_logs(request: Request):
     session = require_session(request)
     conn = get_db()
     cursor = conn.cursor()
-    if session["role"] == "admin":
+    if can_view_all_resources(session["role"]):
         cursor.execute("SELECT id, timestamp, ip_address, domain, threat_type FROM attack_logs ORDER BY id DESC LIMIT 100")
     else:
         cursor.execute(
@@ -813,13 +843,13 @@ def clear_all_logs(request: Request):
     conn.close()
     return {"status": "success", "message": "Seluruh log serangan berhasil dibersihkan"}
 
-# --- ENDPOINT DAFTAR, BLOKIR MANUAL, EDIT TIMER/PERMANEN & UNBLOKIR IP ---
+# --- ENDPOINT DAFTAR, BLOKIR MANUAL, EDIT TIMER/PERMANEN & UNBLOKIR IP (RBAC) ---
 @app.get("/admin/api/banned-ips")
 def get_banned_ips(request: Request):
     session = require_session(request)
     conn = get_db()
     cursor = conn.cursor()
-    if session["role"] == 'admin':
+    if can_view_all_resources(session["role"]):
         cursor.execute("SELECT ip_address, domain, reason, banned_at, banned_until, ban_count FROM banned_ips ORDER BY banned_at DESC")
     else:
         cursor.execute(
@@ -864,12 +894,17 @@ def get_banned_ips(request: Request):
 @app.post("/admin/api/banned-ips")
 def manual_ban_ip(data: ManualBanData, request: Request):
     session = require_session(request)
+    role = session["role"]
+
+    if not (can_manage_global_bans(role) or can_manage_own_bans(role)):
+        raise HTTPException(status_code=403, detail=f"Role '{role}' tidak memiliki izin memblokir IP")
+
     clean_ip = data.ip_address.strip()
     if not clean_ip:
         raise HTTPException(status_code=400, detail="Alamat IP tidak boleh kosong")
 
     target_dom = (data.domain or "").strip()
-    if session["role"] != 'admin':
+    if can_manage_own_bans(role):
         clean_dom = target_dom.lower()
         conn = get_db()
         cursor = conn.cursor()
@@ -890,7 +925,11 @@ def manual_ban_ip(data: ManualBanData, request: Request):
         data.duration_minutes
     )
 
-    default_reason = "Diblokir Manual oleh Admin" if session["role"] == "admin" else f"Diblokir oleh Pemilik ({session['username']})"
+    default_reason = (
+        f"Diblokir Manual oleh {role.capitalize()} ({session['username']})"
+        if can_manage_global_bans(role)
+        else f"Diblokir oleh Pemilik ({session['username']})"
+    )
     ban_info = ban_ip_with_escalation(
         clean_ip,
         target_dom,
@@ -904,12 +943,16 @@ def manual_ban_ip(data: ManualBanData, request: Request):
 
 @app.put("/admin/api/banned-ips/{target_ip:path}")
 def update_banned_ip(target_ip: str, data: BanUpdateData, request: Request):
-    """Mengedit timer blokir sementara atau mengubahnya menjadi blokir permanen."""
     session = require_session(request)
+    role = session["role"]
+
+    if not (can_manage_global_bans(role) or can_manage_own_bans(role)):
+        raise HTTPException(status_code=403, detail=f"Role '{role}' tidak memiliki izin mengubah timer blokir IP")
+
     conn = get_db()
     cursor = conn.cursor()
 
-    if session["role"] != 'admin':
+    if can_manage_own_bans(role):
         cursor.execute(
             q("""SELECT b.reason FROM banned_ips b
                  INNER JOIN clients c ON b.domain = c.domain
@@ -951,10 +994,15 @@ def update_banned_ip(target_ip: str, data: BanUpdateData, request: Request):
 @app.delete("/admin/api/banned-ips/{target_ip:path}")
 def unblock_ip(target_ip: str, request: Request):
     session = require_session(request)
+    role = session["role"]
+
+    if not (can_manage_global_bans(role) or can_manage_own_bans(role)):
+        raise HTTPException(status_code=403, detail=f"Role '{role}' tidak memiliki izin membuka blokir IP")
+
     conn = get_db()
     cursor = conn.cursor()
 
-    if session["role"] != 'admin':
+    if can_manage_own_bans(role):
         cursor.execute(
             q("""SELECT b.domain FROM banned_ips b
                  INNER JOIN clients c ON b.domain = c.domain
@@ -1132,7 +1180,7 @@ async def reverse_proxy(request: Request, path: str):
     if client_config["status"] == "pending":
         return JSONResponse(status_code=403, content={"error": "Domain ini sedang menunggu persetujuan Admin."})
 
-    # 1. CEK APAKAH IP SEDANG DALAM MASA BLOKIR (TIMER ATAU PERMANEN)
+    # 1. CEK APAKAH IP SEDANG DALAM MASA BLOKIR
     active_ban = is_ip_banned(client_ip)
     if active_ban:
         rem = active_ban["remaining_seconds"]

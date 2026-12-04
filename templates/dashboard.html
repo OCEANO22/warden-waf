@@ -161,7 +161,7 @@
             </div>
 
             <div class="flex items-center gap-2.5">
-                <button onclick="openAddDomainModal()"
+                <button id="topAddDomainBtn" onclick="openAddDomainModal()"
                     class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-sm">
                     <span>+ Tambah Domain</span>
                 </button>
@@ -207,7 +207,7 @@
                 <div class="max-w-3xl mx-auto text-center space-y-4 relative z-10">
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-semibold text-emerald-400">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                        <span>Enterprise Edge Network &amp; Timed / Permanent IP Blocking</span>
+                        <span id="roleCapabilitySubtitle">Enterprise Edge Network &amp; Role-Based Access Control</span>
                     </div>
 
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
@@ -313,10 +313,10 @@
                             <span id="overviewDomainsCount" class="px-2 py-0.5 text-xs font-mono font-semibold rounded-full bg-slate-800 text-slate-300">0</span>
                             <span class="text-slate-500">&rsaquo;</span>
                         </button>
-                        <button onclick="switchView('domains')" class="text-xs text-slate-400 hover:text-emerald-400 transition">Kelola</button>
+                        <button onclick="switchView('domains')" class="text-xs text-slate-400 hover:text-emerald-400 transition">Lihat</button>
                     </div>
 
-                    <button onclick="openAddDomainModal()" type="button"
+                    <button id="overviewAddDomainBtn" onclick="openAddDomainModal()" type="button"
                         class="w-full py-4 px-4 rounded-xl bg-slate-950/90 hover:bg-emerald-500/10 border border-dashed border-slate-700 hover:border-emerald-500/50 flex items-center justify-center gap-2 text-xs font-semibold text-slate-300 hover:text-emerald-400 transition">
                         <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -327,7 +327,7 @@
                     <div id="overviewDomainsList" class="divide-y divide-slate-800/80 border-t border-slate-800/80"></div>
                 </section>
 
-                <!-- COLUMN 2: BLOCKED IPS (TIMER & PERMANEN) -->
+                <!-- COLUMN 2: BLOCKED IPS -->
                 <section id="overviewBannedCol" class="rounded-2xl border border-slate-800 bg-slate-900/75 backdrop-blur-md p-5 space-y-3">
                     <div class="flex items-center justify-between">
                         <button onclick="switchView('banned')" class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-emerald-400 transition">
@@ -335,7 +335,7 @@
                             <span id="overviewBannedCount" class="px-2 py-0.5 text-xs font-mono font-semibold rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">0</span>
                             <span class="text-slate-500">&rsaquo;</span>
                         </button>
-                        <button onclick="openManualBanModal()" class="text-xs font-semibold text-rose-400 hover:text-rose-300 transition">+ Blokir IP</button>
+                        <button id="overviewManualBanBtn" onclick="openManualBanModal()" class="text-xs font-semibold text-rose-400 hover:text-rose-300 transition">+ Blokir IP</button>
                     </div>
 
                     <div id="overviewBannedList" class="divide-y divide-slate-800/80 border-t border-slate-800/80"></div>
@@ -376,13 +376,13 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 class="text-xl font-extrabold text-white">Domains</h1>
-                    <p class="text-xs text-slate-400 mt-0.5">Kelola simpul domain Reverse Proxy, batas rate limit, dan kebijakan pemblokiran otomatis.</p>
+                    <p id="domainsRoleDesc" class="text-xs text-slate-400 mt-0.5">Kelola simpul domain Reverse Proxy, batas rate limit, dan kebijakan pemblokiran otomatis.</p>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span id="userNoticeBanner" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium">
+                    <span id="roleDomainNoticeBanner" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium">
                         Menunggu ACC Admin sebelum WAF aktif
                     </span>
-                    <button onclick="openAddDomainModal()"
+                    <button id="domainsAddBtn" onclick="openAddDomainModal()"
                         class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-sm">
                         + Add a domain
                     </button>
@@ -440,10 +440,10 @@
                         <span id="bannedScopeBadge" class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">Auto-Escalate</span>
                     </div>
                     <p id="bannedScopeDesc" class="text-xs text-slate-400 mt-0.5">
-                        Kelola pemblokiran sementara maupun permanen. Klik <span class="text-slate-200 font-semibold">Edit Timer</span> untuk mengubah durasi timer atau menjadikannya blokir permanen.
+                        Kelola pemblokiran sementara maupun permanen.
                     </p>
                 </div>
-                <button onclick="openManualBanModal()"
+                <button id="bannedManualBtn" onclick="openManualBanModal()"
                     class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow-sm">
                     + Blokir IP Manual
                 </button>
@@ -549,7 +549,7 @@
                         <h1 class="text-xl font-extrabold text-white">Manajemen User Terdaftar</h1>
                         <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">Admin</span>
                     </div>
-                    <p class="text-xs text-slate-400 mt-0.5">Lihat kata sandi user, ubah kata sandi, atau atur hak akses role (Admin, User, maupun Role Kustom).</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Lihat kata sandi user, ubah kata sandi, atau atur hak akses role (Admin, Moderator, Operator, Viewer/Staff, User).</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button onclick="openAddUserModal()"
@@ -624,30 +624,25 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Kata Sandi</label>
-                    <div class="relative">
-                        <input type="text" id="addUserPassword" required minlength="4" placeholder="Minimal 4 karakter"
-                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-                    </div>
+                    <input type="text" id="addUserPassword" required minlength="4" placeholder="Minimal 4 karakter"
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Pilih Role</label>
                     <select id="addUserRoleSelect" onchange="toggleAddUserCustomRole()"
                         class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500">
-                        <option value="user" selected>User (Pengguna Standar)</option>
+                        <option value="user" selected>User (Pemilik Domain Sendiri)</option>
+                        <option value="moderator">Moderator (ACC Domain &amp; Blokir IP Global)</option>
+                        <option value="operator">Operator (Edit Config Teknis Domain)</option>
+                        <option value="viewer">Viewer (Pantau Semua Data Read-Only)</option>
                         <option value="admin">Admin (Akses Penuh Panel)</option>
                         <option value="custom">Role Lainnya (Custom)</option>
                     </select>
                 </div>
                 <div id="addUserCustomRoleBox" class="hidden space-y-2">
                     <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Nama Role Kustom</label>
-                    <input type="text" id="addUserCustomRoleInput" placeholder="Contoh: moderator, operator, staff"
+                    <input type="text" id="addUserCustomRoleInput" placeholder="Contoh: staff, auditor"
                         class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-                    <div class="flex flex-wrap gap-1.5">
-                        <button type="button" onclick="document.getElementById('addUserCustomRoleInput').value='moderator'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">moderator</button>
-                        <button type="button" onclick="document.getElementById('addUserCustomRoleInput').value='operator'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">operator</button>
-                        <button type="button" onclick="document.getElementById('addUserCustomRoleInput').value='staff'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">staff</button>
-                        <button type="button" onclick="document.getElementById('addUserCustomRoleInput').value='viewer'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">viewer</button>
-                    </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeAddUserModal()"
@@ -686,27 +681,23 @@
                             <span id="editUserPassToggleText">Sembunyi</span>
                         </button>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-1">Ubah langsung teks di atas untuk mengganti kata sandi user (minimal 4 karakter).</p>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Hak Akses Role</label>
                     <select id="editUserRoleSelect" onchange="toggleEditUserCustomRole()"
                         class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500">
-                        <option value="user">User (Pengguna Standar)</option>
+                        <option value="user">User (Pemilik Domain Sendiri)</option>
+                        <option value="moderator">Moderator (ACC Domain &amp; Blokir IP Global)</option>
+                        <option value="operator">Operator (Edit Config Teknis Domain)</option>
+                        <option value="viewer">Viewer (Pantau Semua Data Read-Only)</option>
                         <option value="admin">Admin (Akses Penuh Panel)</option>
                         <option value="custom">Role Lainnya (Custom)</option>
                     </select>
                 </div>
                 <div id="editUserCustomRoleBox" class="hidden space-y-2">
-                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Nama Role Kustom</label>
-                    <input type="text" id="editUserCustomRoleInput" placeholder="Contoh: moderator, operator, staff"
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Nama Role Kustom (Akses Read-Only Global)</label>
+                    <input type="text" id="editUserCustomRoleInput" placeholder="Contoh: staff, auditor"
                         class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-                    <div class="flex flex-wrap gap-1.5">
-                        <button type="button" onclick="document.getElementById('editUserCustomRoleInput').value='moderator'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">moderator</button>
-                        <button type="button" onclick="document.getElementById('editUserCustomRoleInput').value='operator'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">operator</button>
-                        <button type="button" onclick="document.getElementById('editUserCustomRoleInput').value='staff'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">staff</button>
-                        <button type="button" onclick="document.getElementById('editUserCustomRoleInput').value='viewer'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">viewer</button>
-                    </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeEditUserModal()"
@@ -774,7 +765,7 @@
         </div>
     </div>
 
-    <!-- MODAL: EDIT KONFIGURASI DOMAIN (ADMIN) -->
+    <!-- MODAL: EDIT KONFIGURASI DOMAIN (ADMIN & OPERATOR) -->
     <div id="editDomainModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
             <div class="px-6 py-4 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between">
@@ -802,7 +793,7 @@
                         <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Status Persetujuan</label>
                         <select id="editStatus"
                             class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500">
-                            <option value="approved">ACC Admin (Disetujui)</option>
+                            <option value="approved">Approved (Aktif)</option>
                             <option value="pending">Pending (Ditahan)</option>
                         </select>
                     </div>
@@ -842,7 +833,7 @@
         </div>
     </div>
 
-    <!-- MODAL: BLOKIR IP MANUAL (SEMENTARA TIMER KUSTOM / PERMANEN) -->
+    <!-- MODAL: BLOKIR IP MANUAL -->
     <div id="manualBanModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
             <div class="px-6 py-4 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between">
@@ -1011,7 +1002,20 @@
 
     <script>
         const CURRENT_USER = document.body.dataset.username || "";
-        const CURRENT_ROLE = document.body.dataset.role || "";
+        const CURRENT_ROLE = (document.body.dataset.role || "user").toLowerCase();
+
+        // --- MATRIKS HAK AKSES ROLE (RBAC) ---
+        const IS_ADMIN = CURRENT_ROLE === "admin";
+        const IS_MODERATOR = CURRENT_ROLE === "moderator";
+        const IS_OPERATOR = CURRENT_ROLE === "operator";
+        const IS_USER = CURRENT_ROLE === "user";
+
+        const CAN_ADD_DOMAIN = IS_ADMIN || IS_OPERATOR || IS_USER;
+        const CAN_EDIT_DOMAIN = IS_ADMIN || IS_OPERATOR;
+        const CAN_APPROVE_DOMAIN = IS_ADMIN || IS_MODERATOR;
+        const CAN_DELETE_DOMAIN = IS_ADMIN || IS_USER;
+        const CAN_MANAGE_BANS = IS_ADMIN || IS_MODERATOR || IS_USER;
+        const CAN_DELETE_LOGS = IS_ADMIN;
 
         let domainsCache = [];
         let bannedIpsCache = [];
@@ -1052,6 +1056,12 @@
             const r = (role || "user").toLowerCase();
             if (r === "admin") {
                 return '<span class="inline-flex items-center px-2.5 py-0.5 text-xs font-bold uppercase rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Admin</span>';
+            }
+            if (r === "moderator") {
+                return '<span class="inline-flex items-center px-2.5 py-0.5 text-xs font-bold uppercase rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Moderator</span>';
+            }
+            if (r === "operator") {
+                return '<span class="inline-flex items-center px-2.5 py-0.5 text-xs font-bold uppercase rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Operator</span>';
             }
             if (r === "user") {
                 return '<span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">User</span>';
@@ -1130,7 +1140,7 @@
         }
 
         function switchView(viewName) {
-            if (viewName === "users" && CURRENT_ROLE !== "admin") return;
+            if (viewName === "users" && !IS_ADMIN) return;
 
             const views = ["overview", "domains", "logs", "banned", "users"];
             const labels = {
@@ -1197,7 +1207,7 @@
                 });
             });
 
-            if (CURRENT_ROLE === "admin") {
+            if (IS_ADMIN) {
                 usersCache.filter(u => u.username.toLowerCase().includes(q) || u.role.toLowerCase().includes(q)).slice(0, 3).forEach(u => {
                     results.push({
                         category: "User",
@@ -1248,22 +1258,50 @@
             box.classList.remove("hidden");
         }
 
-        // --- INITIALIZE DASHBOARD ---
+        // --- INITIALIZE DASHBOARD & ROLE UI ---
         async function initDashboard() {
-            if (CURRENT_ROLE === "admin") {
+            if (!CAN_ADD_DOMAIN) {
+                document.getElementById("topAddDomainBtn").classList.add("hidden");
+                document.getElementById("overviewAddDomainBtn").classList.add("hidden");
+                document.getElementById("domainsAddBtn").classList.add("hidden");
+            }
+            if (!CAN_MANAGE_BANS) {
+                document.getElementById("overviewManualBanBtn").classList.add("hidden");
+                document.getElementById("bannedManualBtn").classList.add("hidden");
+            }
+
+            const noticeBanner = document.getElementById("roleDomainNoticeBanner");
+            if (IS_ADMIN) {
                 document.getElementById("nav-users").classList.remove("hidden");
                 document.getElementById("clearAllLogsBtn").classList.remove("hidden");
                 document.getElementById("overviewUsersSection").classList.remove("hidden");
-                document.getElementById("userNoticeBanner").classList.add("hidden");
-                document.getElementById("bannedScopeBadge").textContent = "Semua Domain";
-            } else {
-                document.getElementById("nav-users").classList.add("hidden");
-                document.getElementById("clearAllLogsBtn").classList.add("hidden");
-                document.getElementById("overviewUsersSection").classList.add("hidden");
-                document.getElementById("userNoticeBanner").classList.remove("hidden");
+                document.getElementById("roleCapabilitySubtitle").textContent = "Role: ADMIN • Kontrol Penuh Sistem, User & Keamanan";
+                document.getElementById("bannedScopeBadge").textContent = "Semua Domain (Admin)";
+                document.getElementById("bannedScopeDesc").textContent = "Akses penuh untuk memblokir, mengubah timer/permanen, dan membuka blokir IP pada seluruh domain.";
+            } else if (IS_MODERATOR) {
+                noticeBanner.textContent = "Role Moderator: ACC Pengajuan Domain & Blokir IP Global";
+                noticeBanner.className = "px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium";
+                document.getElementById("roleCapabilitySubtitle").textContent = "Role: MODERATOR • Moderasi Domain & Penindakan Blokir IP";
+                document.getElementById("bannedScopeBadge").textContent = "Semua Domain (Moderator)";
+                document.getElementById("bannedScopeDesc").textContent = "Anda dapat memblokir IP, mengatur timer/permanen, dan unblokir IP pada seluruh domain.";
+            } else if (IS_OPERATOR) {
+                noticeBanner.textContent = "Role Operator: Konfigurasi Origin, Rate Limit & WAF";
+                noticeBanner.className = "px-2.5 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-medium";
+                document.getElementById("roleCapabilitySubtitle").textContent = "Role: OPERATOR • Konfigurasi Teknis Reverse Proxy & WAF";
+                document.getElementById("bannedScopeBadge").textContent = "Semua Domain (Read-Only)";
+                document.getElementById("bannedScopeDesc").textContent = "Mode pemantauan daftar IP terblokir untuk keperluan tuning aturan Rate Limit & WAF.";
+            } else if (IS_USER) {
+                noticeBanner.textContent = "Menunggu ACC Admin/Moderator sebelum WAF aktif";
+                noticeBanner.classList.remove("hidden");
+                document.getElementById("roleCapabilitySubtitle").textContent = "Role: USER • Kelola Domain & Blokir IP Milik Sendiri";
                 document.getElementById("bannedScopeBadge").textContent = "Domain Milik Anda";
-                document.getElementById("bannedScopeDesc").innerHTML =
-                    `Menampilkan IP terblokir pada <span class="text-slate-200 font-semibold">domain milik Anda sendiri</span>. Gunakan <span class="text-slate-200 font-semibold">Edit Timer</span> untuk mengubah durasi blokir sementara atau menjadikannya permanen.`;
+                document.getElementById("bannedScopeDesc").textContent = "Menampilkan dan mengelola pemblokiran IP khusus pada domain milik Anda sendiri.";
+            } else {
+                noticeBanner.textContent = `Role ${CURRENT_ROLE.toUpperCase()}: Mode Pantau Global (Read-Only)`;
+                noticeBanner.className = "px-2.5 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs font-medium";
+                document.getElementById("roleCapabilitySubtitle").textContent = `Role: ${CURRENT_ROLE.toUpperCase()} • Pemantauan Keamanan Global (Read-Only)`;
+                document.getElementById("bannedScopeBadge").textContent = "Semua Domain (Read-Only)";
+                document.getElementById("bannedScopeDesc").textContent = "Anda masuk dalam mode baca saja (Read-Only) untuk memantau seluruh IP yang terblokir.";
             }
 
             await syncAllData(false);
@@ -1277,7 +1315,7 @@
                 loadDomains(false),
                 loadLogs(false),
                 loadBannedIps(false),
-                CURRENT_ROLE === "admin" ? loadUsers(false) : Promise.resolve()
+                IS_ADMIN ? loadUsers(false) : Promise.resolve()
             ]);
 
             renderOverviewLists();
@@ -1300,7 +1338,6 @@
             const activeWaf = domainsCache.filter(d => d.status === "approved" && d.waf_enabled).length;
             document.getElementById("statActiveWafText").textContent = `${activeWaf} dari ${domainsCache.length} domain terlindungi`;
 
-            // Overview Domains List
             const domContainer = document.getElementById("overviewDomainsList");
             if (domainsCache.length === 0) {
                 domContainer.innerHTML = '<div class="py-4 text-xs text-slate-500">Belum ada domain terdaftar.</div>';
@@ -1317,7 +1354,6 @@
                 `).join("");
             }
 
-            // Overview Banned IPs List
             const banContainer = document.getElementById("overviewBannedList");
             if (bannedIpsCache.length === 0) {
                 banContainer.innerHTML = '<div class="py-4 text-xs text-slate-500">Tidak ada IP yang sedang diblokir.</div>';
@@ -1342,7 +1378,6 @@
                 }).join("");
             }
 
-            // Overview Attack Logs List
             const logContainer = document.getElementById("overviewLogsList");
             if (logsCache.length === 0) {
                 logContainer.innerHTML = '<div class="py-4 text-xs text-slate-500">Belum ada serangan terdeteksi.</div>';
@@ -1361,9 +1396,8 @@
                 `).join("");
             }
 
-            // Overview Registered Users Grid (Admin Only)
             const usersGrid = document.getElementById("overviewUsersGrid");
-            if (usersGrid && CURRENT_ROLE === "admin") {
+            if (usersGrid && IS_ADMIN) {
                 if (usersCache.length === 0) {
                     usersGrid.innerHTML = '<div class="text-xs text-slate-500 col-span-full">Belum ada user terdaftar.</div>';
                 } else {
@@ -1371,9 +1405,13 @@
                         const r = (u.role || "user").toLowerCase();
                         const badgeStyle = r === "admin"
                             ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                            : r === "user"
-                                ? "bg-sky-500/15 text-sky-300 border border-sky-500/30"
-                                : "bg-purple-500/15 text-purple-300 border border-purple-500/30";
+                            : r === "moderator"
+                                ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                                : r === "operator"
+                                    ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30"
+                                    : r === "user"
+                                        ? "bg-sky-500/15 text-sky-300 border border-sky-500/30"
+                                        : "bg-purple-500/15 text-purple-300 border border-purple-500/30";
                         return `
                             <button onclick="switchView('users')" type="button"
                                 class="p-3.5 rounded-xl bg-slate-950/90 hover:bg-slate-800/70 border border-slate-800 hover:border-sky-500/40 text-left transition flex items-center justify-between">
@@ -1392,9 +1430,9 @@
             }
         }
 
-        // --- USERS MANAGEMENT (ADMIN: LIHAT SANDI, TAMBAH, EDIT SANDI & ROLE, HAPUS) ---
+        // --- USERS MANAGEMENT (ADMIN) ---
         async function loadUsers(notify = false) {
-            if (CURRENT_ROLE !== "admin") return;
+            if (!IS_ADMIN) return;
 
             try {
                 const res = await fetch("/admin/api/users");
@@ -1511,7 +1549,6 @@
             }).join("");
         }
 
-        // --- ADD USER MODAL (ADMIN) ---
         function toggleAddUserCustomRole() {
             const sel = document.getElementById("addUserRoleSelect").value;
             const box = document.getElementById("addUserCustomRoleBox");
@@ -1565,7 +1602,6 @@
             }
         }
 
-        // --- EDIT USER MODAL (ADMIN: UBAH SANDI & ROLE) ---
         function toggleEditUserCustomRole() {
             const sel = document.getElementById("editUserRoleSelect").value;
             const box = document.getElementById("editUserCustomRoleBox");
@@ -1598,8 +1634,9 @@
             const roleSelect = document.getElementById("editUserRoleSelect");
             const customInput = document.getElementById("editUserCustomRoleInput");
             const currentRole = (item.role || "user").toLowerCase();
+            const builtInRoles = ["admin", "moderator", "operator", "viewer", "user"];
 
-            if (currentRole === "admin" || currentRole === "user") {
+            if (builtInRoles.includes(currentRole)) {
                 roleSelect.value = currentRole;
                 customInput.value = "";
             } else {
@@ -1607,7 +1644,6 @@
                 customInput.value = currentRole;
             }
 
-            // Kunci dropdown role jika akun admin utama atau akun yang sedang login
             const lockRole = item.username === "admin" || item.username === CURRENT_USER;
             roleSelect.disabled = lockRole;
             if (lockRole) {
@@ -1694,6 +1730,7 @@
         }
 
         function openAddDomainModal() {
+            if (!CAN_ADD_DOMAIN) return;
             document.getElementById("addAutoBanPolicy").value = "0";
             toggleAddAutoBanCustom();
             document.getElementById("addDomainModal").classList.remove("hidden");
@@ -1750,13 +1787,21 @@
                     ? `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[11px] font-mono">${escapeHtml(policyLabel)}</span>`
                     : `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px] font-mono">${escapeHtml(policyLabel)}</span>`;
 
-                const approveBtn = (CURRENT_ROLE === "admin" && !isApproved)
+                const approveBtn = (CAN_APPROVE_DOMAIN && !isApproved)
                     ? `<button onclick="approveDomain('${escapeHtml(d.domain)}')" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1 rounded-lg text-xs font-bold transition">ACC</button>`
                     : "";
 
-                const editBtn = (CURRENT_ROLE === "admin")
+                const editBtn = CAN_EDIT_DOMAIN
                     ? `<button onclick="openEditDomainModal('${escapeHtml(d.domain)}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-lg text-xs font-semibold transition">Edit</button>`
                     : "";
+
+                const deleteBtn = CAN_DELETE_DOMAIN
+                    ? `<button onclick="confirmDeleteDomain('${escapeHtml(d.domain)}')" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-2.5 py-1 rounded-lg text-xs font-semibold transition">Hapus</button>`
+                    : "";
+
+                const actionsHtml = (approveBtn || editBtn || deleteBtn)
+                    ? `<div class="inline-flex items-center justify-end gap-1.5">${approveBtn}${editBtn}${deleteBtn}</div>`
+                    : `<span class="text-xs text-slate-500">Hanya Lihat</span>`;
 
                 return `
                     <tr class="hover:bg-slate-800/40 transition">
@@ -1767,15 +1812,7 @@
                         <td class="py-3.5 px-4"><span class="px-2 py-0.5 bg-slate-800 text-slate-300 rounded text-xs font-medium">${escapeHtml(d.owner)}</span></td>
                         <td class="py-3.5 px-4">${statusBadge}</td>
                         <td class="py-3.5 px-4">${wafBadge}</td>
-                        <td class="py-3.5 px-4 text-right">
-                            <div class="inline-flex items-center justify-end gap-1.5">
-                                ${approveBtn}
-                                ${editBtn}
-                                <button onclick="confirmDeleteDomain('${escapeHtml(d.domain)}')" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-2.5 py-1 rounded-lg text-xs font-semibold transition">
-                                    Hapus
-                                </button>
-                            </div>
-                        </td>
+                        <td class="py-3.5 px-4 text-right">${actionsHtml}</td>
                     </tr>
                 `;
             }).join("");
@@ -1805,7 +1842,8 @@
                 showToast(`Domain ${domain} berhasil didaftarkan`);
                 await syncAllData(false);
             } else {
-                showToast("Gagal mendaftarkan domain", "error");
+                const err = await res.json().catch(() => ({}));
+                showToast(err.detail || "Gagal mendaftarkan domain", "error");
             }
         }
 
@@ -1875,6 +1913,9 @@
             if (res.ok) {
                 showToast(`Domain ${domain} telah di-ACC`);
                 await loadDomains(false);
+            } else {
+                const err = await res.json().catch(() => ({}));
+                showToast(err.detail || "Gagal menyetujui domain", "error");
             }
         }
 
@@ -1899,7 +1940,7 @@
             );
         }
 
-        // --- BANNED IPS WITH COUNTDOWN TIMER, PERMANENT BAN & EDIT TIMER ---
+        // --- BANNED IPS ---
         async function loadBannedIps(notify = false) {
             try {
                 const res = await fetch("/admin/api/banned-ips");
@@ -1931,9 +1972,9 @@
             });
 
             if (filtered.length === 0) {
-                const emptyText = CURRENT_ROLE === "admin"
-                    ? "Tidak ada IP yang sedang dalam daftar blokir."
-                    : "Tidak ada IP yang sedang diblokir pada domain milik Anda.";
+                const emptyText = IS_USER
+                    ? "Tidak ada IP yang sedang diblokir pada domain milik Anda."
+                    : "Tidak ada IP yang sedang dalam daftar blokir.";
                 tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-500 text-xs">${emptyText}</td></tr>`;
                 return;
             }
@@ -1945,6 +1986,19 @@
                     ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">Permanen</span>'
                     : `<span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">${escapeHtml(timerText)}</span>`;
 
+                const actionsHtml = CAN_MANAGE_BANS
+                    ? `<div class="inline-flex items-center justify-end gap-1.5">
+                           <button onclick="openEditBanModal('${escapeHtml(item.ip_address)}')"
+                               class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-lg text-xs font-semibold transition">
+                               Edit Timer
+                           </button>
+                           <button onclick="confirmUnblockIp('${escapeHtml(item.ip_address)}', '${escapeHtml(item.domain)}')"
+                               class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1 rounded-lg text-xs font-bold transition">
+                               Unblokir
+                           </button>
+                       </div>`
+                    : `<span class="text-xs text-slate-500">Hanya Lihat</span>`;
+
                 return `
                     <tr class="hover:bg-slate-800/40 transition">
                         <td class="py-3.5 px-4 font-mono font-bold text-rose-400">${escapeHtml(item.ip_address)}</td>
@@ -1955,18 +2009,7 @@
                         </td>
                         <td class="py-3.5 px-4">${timerBadge}</td>
                         <td class="py-3.5 px-4 text-slate-400 text-xs font-mono">${escapeHtml(item.unblock_at || "-")}</td>
-                        <td class="py-3.5 px-4 text-right">
-                            <div class="inline-flex items-center justify-end gap-1.5">
-                                <button onclick="openEditBanModal('${escapeHtml(item.ip_address)}')"
-                                    class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-lg text-xs font-semibold transition">
-                                    Edit Timer
-                                </button>
-                                <button onclick="confirmUnblockIp('${escapeHtml(item.ip_address)}', '${escapeHtml(item.domain)}')"
-                                    class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1 rounded-lg text-xs font-bold transition">
-                                    Unblokir
-                                </button>
-                            </div>
-                        </td>
+                        <td class="py-3.5 px-4 text-right">${actionsHtml}</td>
                     </tr>
                 `;
             }).join("");
@@ -1993,14 +2036,15 @@
         }
 
         function openManualBanModal(prefillIp = "", prefillDomain = "") {
+            if (!CAN_MANAGE_BANS) return;
             const domainSelect = document.getElementById("banDomainSelect");
-            if (CURRENT_ROLE !== "admin" && domainsCache.length === 0) {
+            if (IS_USER && domainsCache.length === 0) {
                 showToast("Daftarkan minimal 1 domain milik Anda terlebih dahulu", "error");
                 return;
             }
 
             let optionsHtml = "";
-            if (CURRENT_ROLE === "admin") {
+            if (IS_ADMIN || IS_MODERATOR) {
                 optionsHtml += `<option value="Semua Domain (Manual)">Semua Domain (Manual)</option>`;
             }
             domainsCache.forEach(d => {
@@ -2017,8 +2061,8 @@
             document.getElementById("banDurationValue").value = "30";
             document.getElementById("banDurationUnit").value = "minutes";
             toggleManualBanFields();
-            document.getElementById("banReasonInput").value = CURRENT_ROLE === "admin"
-                ? "Diblokir Manual oleh Admin"
+            document.getElementById("banReasonInput").value = (IS_ADMIN || IS_MODERATOR)
+                ? `Diblokir Manual oleh ${CURRENT_ROLE.toUpperCase()}`
                 : `Diblokir oleh Pemilik (${CURRENT_USER})`;
             document.getElementById("manualBanModal").classList.remove("hidden");
         }
@@ -2054,7 +2098,6 @@
             }
         }
 
-        // --- EDIT TIMER / PERMANENT BAN MODAL ---
         function toggleEditBanFields() {
             const banType = document.getElementById("editBanType").value;
             const timerBox = document.getElementById("editBanTimerBox");
@@ -2189,13 +2232,15 @@
 
             tbody.innerHTML = filtered.map(l => {
                 const isAlreadyBanned = bannedSet.has(l.ip_address);
-                const deleteLogBtn = CURRENT_ROLE === "admin"
+                const deleteLogBtn = CAN_DELETE_LOGS
                     ? `<button onclick="deleteSingleLog(${Number(l.id)})" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-2.5 py-1 rounded-lg text-xs font-semibold transition">Hapus</button>`
                     : "";
 
-                const banBtn = !isAlreadyBanned
-                    ? `<button onclick="openManualBanModal('${escapeHtml(l.ip_address)}', '${escapeHtml(l.domain)}')" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg text-xs font-semibold transition">Blokir IP</button>`
-                    : `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-medium">Sedang Diblokir</span>`;
+                const banBtn = isAlreadyBanned
+                    ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-medium">Sedang Diblokir</span>`
+                    : CAN_MANAGE_BANS
+                        ? `<button onclick="openManualBanModal('${escapeHtml(l.ip_address)}', '${escapeHtml(l.domain)}')" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg text-xs font-semibold transition">Blokir IP</button>`
+                        : `<span class="text-xs text-slate-500">Hanya Lihat</span>`;
 
                 return `
                     <tr class="hover:bg-slate-800/40 transition">
@@ -2249,7 +2294,6 @@
             );
         }
 
-        // LIVE COUNTDOWN TICKER EVERY 1 SECOND
         function tickBanCountdowns() {
             if (bannedIpsCache.length === 0) return;
             let anyExpired = false;
@@ -2269,7 +2313,6 @@
             }
         }
 
-        // KEYBOARD SHORTCUT CTRL+K & CLICK OUTSIDE SEARCH
         document.addEventListener("keydown", (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
                 e.preventDefault();
