@@ -181,7 +181,7 @@ class ClientConfig(BaseModel):
     origin_server: Optional[str] = ""
     waf_enabled: bool = True
     rate_limit: int = 20
-    auto_ban_minutes: Optional[int] = 0  # 0 = Auto-Eskalasi, >0 = Sementara X menit, -1 = Permanen
+    auto_ban_minutes: Optional[int] = 0
 
 class ClientUpdateConfig(BaseModel):
     origin_server: str
@@ -194,20 +194,29 @@ class ManualBanData(BaseModel):
     ip_address: str
     domain: Optional[str] = "Semua Domain (Manual)"
     reason: Optional[str] = "Diblokir Manual"
-    ban_type: Optional[str] = "temporary"  # "temporary" atau "permanent"
+    ban_type: Optional[str] = "temporary"
     duration_value: Optional[int] = 30
-    duration_unit: Optional[str] = "minutes"  # "seconds" atau "minutes"
+    duration_unit: Optional[str] = "minutes"
     duration_minutes: Optional[int] = None
 
 class BanUpdateData(BaseModel):
-    ban_type: str = "temporary"  # "temporary" atau "permanent"
+    ban_type: str = "temporary"
     duration_value: Optional[int] = 30
-    duration_unit: Optional[str] = "minutes"  # "seconds" atau "minutes"
+    duration_unit: Optional[str] = "minutes"
     reason: Optional[str] = None
 
 class AuthData(BaseModel):
     username: str
     password: str
+
+class AdminUserCreateData(BaseModel):
+    username: str
+    password: str
+    role: str = "user"
+
+class AdminUserUpdateData(BaseModel):
+    password: str
+    role: str
 
 class ChallengeVerifyData(BaseModel):
     ts: str
@@ -503,7 +512,7 @@ def logout():
     resp.delete_cookie("warden_admin_session")
     return resp
 
-# --- ENDPOINT KHUSUS ADMIN: DAFTAR & HAPUS USER TERDAFTAR ---
+# --- ENDPOINT KHUSUS ADMIN: LIHAT SANDI, TAMBAH, EDIT SANDI & ROLE, HAPUS USER ---
 @app.get("/admin/api/users")
 def get_registered_users(request: Request):
     session = require_session(request)
@@ -512,11 +521,11 @@ def get_registered_users(request: Request):
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT u.username, u.role, COUNT(c.domain) AS total_domains
+        SELECT u.username, u.password, u.role, COUNT(c.domain) AS total_domains
         FROM users u
         LEFT JOIN clients c ON u.username = c.owner
-        GROUP BY u.username, u.role
-        ORDER BY u.role ASC, u.username ASC
+        GROUP BY u.username, u.password, u.role
+        ORDER BY CASE WHEN u.role = 'admin' THEN 0 ELSE 1 END ASC, u.username ASC
     """)
     rows = cursor.fetchall()
     cursor.close()
@@ -524,11 +533,83 @@ def get_registered_users(request: Request):
     return [
         {
             "username": r[0],
-            "role": r[1],
-            "total_domains": r[2]
+            "password": r[1],
+            "role": r[2],
+            "total_domains": r[3]
         }
         for r in rows
     ]
+
+@app.post("/admin/api/users")
+def create_user_by_admin(data: AdminUserCreateData, request: Request):
+    session = require_session(request)
+    if session["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Hanya admin yang dapat menambahkan akun user")
+
+    clean_user = data.username.strip()
+    clean_pass = data.password.strip()
+    clean_role = data.role.strip().lower()
+
+    if len(clean_user) < 3 or len(clean_pass) < 4:
+        raise HTTPException(status_code=400, detail="Username minimal 3 karakter dan kata sandi minimal 4 karakter")
+    if not re.match(r"^[a-z0-9_-]{2,30}$", clean_role):
+        raise HTTPException(status_code=400, detail="Role harus 2-30 karakter (huruf kecil, angka, _ atau -)")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(q("SELECT username FROM users WHERE username=?"), (clean_user,))
+    if cursor.fetchone():
+        cursor.close()
+        conn.close()
+        raise HTTPException(status_code=400, detail="Username sudah digunakan")
+
+    cursor.execute(
+        q("INSERT INTO users (username, password, role) VALUES (?, ?, ?)"),
+        (clean_user, clean_pass, clean_role)
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return {"status": "success", "message": f"User {clean_user} (role: {clean_role}) berhasil ditambahkan"}
+
+@app.put("/admin/api/users/{target_username}")
+def update_registered_user(target_username: str, data: AdminUserUpdateData, request: Request):
+    session = require_session(request)
+    if session["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Hanya admin yang dapat mengedit akun user")
+
+    clean_pass = data.password.strip()
+    clean_role = data.role.strip().lower()
+
+    if len(clean_pass) < 4:
+        raise HTTPException(status_code=400, detail="Kata sandi minimal 4 karakter")
+    if not re.match(r"^[a-z0-9_-]{2,30}$", clean_role):
+        raise HTTPException(status_code=400, detail="Role harus 2-30 karakter (huruf kecil, angka, _ atau -)")
+
+    if target_username == "admin" and clean_role != "admin":
+        raise HTTPException(status_code=400, detail="Role akun admin utama tidak dapat diubah dari admin")
+    if target_username == session["username"] and clean_role != "admin":
+        raise HTTPException(status_code=400, detail="Anda tidak dapat menurunkan role akun yang sedang digunakan")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(q("SELECT username FROM users WHERE username=?"), (target_username,))
+    if not cursor.fetchone():
+        cursor.close()
+        conn.close()
+        raise HTTPException(status_code=404, detail="User tidak ditemukan")
+
+    cursor.execute(
+        q("UPDATE users SET password=?, role=? WHERE username=?"),
+        (clean_pass, clean_role, target_username)
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return {
+        "status": "success",
+        "message": f"Kata sandi & role akun {target_username} ({clean_role}) berhasil diperbarui"
+    }
 
 @app.delete("/admin/api/users/{target_username}")
 def delete_registered_user(target_username: str, request: Request):
@@ -1034,11 +1115,11 @@ async def reverse_proxy(request: Request, path: str):
 
     auto_ban_minutes = row[4] if row[4] is not None else 0
     if auto_ban_minutes == -1:
-        auto_custom_seconds = 0  # Permanen
+        auto_custom_seconds = 0
     elif auto_ban_minutes > 0:
         auto_custom_seconds = auto_ban_minutes * 60
     else:
-        auto_custom_seconds = None  # Auto-eskalasi
+        auto_custom_seconds = None
 
     client_config = {
         "origin": row[0],

@@ -302,7 +302,7 @@
                 </div>
             </div>
 
-            <!-- 3-COLUMN SUMMARY GRID (VISIBLE FOR BOTH ADMIN & USER) -->
+            <!-- 3-COLUMN SUMMARY GRID -->
             <div id="overviewColumns" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
                 <!-- COLUMN 1: DOMAINS -->
@@ -364,7 +364,7 @@
                         <span id="overviewUsersCount" class="px-2 py-0.5 text-xs font-mono font-semibold rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">0</span>
                         <span class="text-slate-500">&rsaquo;</span>
                     </button>
-                    <button onclick="switchView('users')" class="text-xs text-slate-400 hover:text-emerald-400 transition">Kelola semua user &rarr;</button>
+                    <button onclick="switchView('users')" class="text-xs text-slate-400 hover:text-emerald-400 transition">Kelola user &amp; sandi &rarr;</button>
                 </div>
 
                 <div id="overviewUsersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
@@ -549,23 +549,40 @@
                         <h1 class="text-xl font-extrabold text-white">Manajemen User Terdaftar</h1>
                         <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">Admin</span>
                     </div>
-                    <p class="text-xs text-slate-400 mt-0.5">Daftar akun pengguna yang terdaftar pada panel WardenWAF beserta jumlah website yang dikelola.</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Lihat kata sandi user, ubah kata sandi, atau atur hak akses role (Admin, User, maupun Role Kustom).</p>
                 </div>
-                <button onclick="loadUsers(true)"
-                    class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl text-xs font-medium transition">
-                    Refresh User
-                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="openAddUserModal()"
+                        class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-sm">
+                        + Tambah User
+                    </button>
+                    <button onclick="loadUsers(true)"
+                        class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl text-xs font-medium transition">
+                        Refresh User
+                    </button>
+                </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-                <input type="text" id="searchUsersInput" oninput="renderUsersTable()" placeholder="Cari username..."
-                    class="w-full sm:w-72 px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-                <select id="filterUserRole" onchange="renderUsersTable()"
-                    class="px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs font-medium text-slate-200 focus:outline-none focus:border-emerald-500">
-                    <option value="all">Role: Semua</option>
-                    <option value="admin">Admin</option>
-                    <option value="user">User</option>
-                </select>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2 flex-1">
+                    <input type="text" id="searchUsersInput" oninput="renderUsersTable()" placeholder="Cari username atau role..."
+                        class="w-full sm:w-72 px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                    <select id="filterUserRole" onchange="renderUsersTable()"
+                        class="px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs font-medium text-slate-200 focus:outline-none focus:border-emerald-500">
+                        <option value="all">Role: Semua</option>
+                        <option value="admin">Admin</option>
+                        <option value="user">User</option>
+                        <option value="other">Role Lainnya</option>
+                    </select>
+                </div>
+                <button type="button" id="toggleAllPasswordsBtn" onclick="toggleAllPasswordsVisibility()"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl text-xs font-medium transition">
+                    <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                    <span id="toggleAllPasswordsLabel">Tampilkan Semua Sandi</span>
+                </button>
             </div>
 
             <div class="border border-slate-800 rounded-2xl overflow-hidden bg-slate-900/80 backdrop-blur-md">
@@ -574,6 +591,7 @@
                         <thead>
                             <tr class="bg-slate-950/80 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                                 <th class="py-3.5 px-4">Username</th>
+                                <th class="py-3.5 px-4">Kata Sandi</th>
                                 <th class="py-3.5 px-4">Role</th>
                                 <th class="py-3.5 px-4">Website Terdaftar</th>
                                 <th class="py-3.5 px-4 text-right">Aksi Admin</th>
@@ -581,7 +599,7 @@
                         </thead>
                         <tbody id="usersTableBody" class="divide-y divide-slate-800/80">
                             <tr>
-                                <td colspan="4" class="py-8 text-center text-slate-500 text-xs">Memuat daftar user...</td>
+                                <td colspan="5" class="py-8 text-center text-slate-500 text-xs">Memuat daftar user...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -589,6 +607,119 @@
             </div>
         </section>
 
+    </div>
+
+    <!-- MODAL: TAMBAH USER BARU (ADMIN) -->
+    <div id="addUserModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Tambah Akun User Baru</h3>
+                <button onclick="closeAddUserModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+            </div>
+            <form onsubmit="submitAddUser(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Username</label>
+                    <input type="text" id="addUserUsername" required minlength="3" placeholder="Minimal 3 karakter"
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Kata Sandi</label>
+                    <div class="relative">
+                        <input type="text" id="addUserPassword" required minlength="4" placeholder="Minimal 4 karakter"
+                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Pilih Role</label>
+                    <select id="addUserRoleSelect" onchange="toggleAddUserCustomRole()"
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <option value="user" selected>User (Pengguna Standar)</option>
+                        <option value="admin">Admin (Akses Penuh Panel)</option>
+                        <option value="custom">Role Lainnya (Custom)</option>
+                    </select>
+                </div>
+                <div id="addUserCustomRoleBox" class="hidden space-y-2">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Nama Role Kustom</label>
+                    <input type="text" id="addUserCustomRoleInput" placeholder="Contoh: moderator, operator, staff"
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="document.getElementById('addUserCustomRoleInput').value='moderator'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">moderator</button>
+                        <button type="button" onclick="document.getElementById('addUserCustomRoleInput').value='operator'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">operator</button>
+                        <button type="button" onclick="document.getElementById('addUserCustomRoleInput').value='staff'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">staff</button>
+                        <button type="button" onclick="document.getElementById('addUserCustomRoleInput').value='viewer'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">viewer</button>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAddUserModal()"
+                        class="px-4 py-2 rounded-xl border border-slate-800 bg-slate-950 hover:bg-slate-800 text-slate-300 text-xs font-semibold transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">
+                        Simpan User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EDIT KATA SANDI & ROLE USER (ADMIN) -->
+    <div id="editUserModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Edit Kata Sandi &amp; Role User</h3>
+                <button onclick="closeEditUserModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+            </div>
+            <form onsubmit="submitEditUser(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Username (Terkunci)</label>
+                    <input type="text" id="editUserUsername" readonly
+                        class="w-full px-3.5 py-2.5 bg-slate-950/60 border border-slate-800 rounded-xl text-sm font-bold text-slate-300 cursor-not-allowed">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Kata Sandi Akun</label>
+                    <div class="relative flex items-center">
+                        <input type="text" id="editUserPassword" required minlength="4"
+                            class="w-full px-3.5 py-2.5 pr-20 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white focus:outline-none focus:border-emerald-500">
+                        <button type="button" onclick="toggleEditUserPasswordType()"
+                            class="absolute right-2.5 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 transition">
+                            <span id="editUserPassToggleText">Sembunyi</span>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Ubah langsung teks di atas untuk mengganti kata sandi user (minimal 4 karakter).</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Hak Akses Role</label>
+                    <select id="editUserRoleSelect" onchange="toggleEditUserCustomRole()"
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <option value="user">User (Pengguna Standar)</option>
+                        <option value="admin">Admin (Akses Penuh Panel)</option>
+                        <option value="custom">Role Lainnya (Custom)</option>
+                    </select>
+                </div>
+                <div id="editUserCustomRoleBox" class="hidden space-y-2">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Nama Role Kustom</label>
+                    <input type="text" id="editUserCustomRoleInput" placeholder="Contoh: moderator, operator, staff"
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="document.getElementById('editUserCustomRoleInput').value='moderator'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">moderator</button>
+                        <button type="button" onclick="document.getElementById('editUserCustomRoleInput').value='operator'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">operator</button>
+                        <button type="button" onclick="document.getElementById('editUserCustomRoleInput').value='staff'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">staff</button>
+                        <button type="button" onclick="document.getElementById('editUserCustomRoleInput').value='viewer'" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">viewer</button>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditUserModal()"
+                        class="px-4 py-2 rounded-xl border border-slate-800 bg-slate-950 hover:bg-slate-800 text-slate-300 text-xs font-semibold transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <!-- MODAL: TAMBAH DOMAIN BARU -->
@@ -886,6 +1017,8 @@
         let bannedIpsCache = [];
         let logsCache = [];
         let usersCache = [];
+        let revealedPasswords = new Set();
+        let showAllPasswords = false;
         let confirmCallback = null;
 
         function escapeHtml(str) {
@@ -913,6 +1046,17 @@
             if (val === -1) return "Permanen";
             if (val > 0) return `${val} Menit`;
             return "Auto-Eskalasi";
+        }
+
+        function renderRoleBadge(role) {
+            const r = (role || "user").toLowerCase();
+            if (r === "admin") {
+                return '<span class="inline-flex items-center px-2.5 py-0.5 text-xs font-bold uppercase rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Admin</span>';
+            }
+            if (r === "user") {
+                return '<span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">User</span>';
+            }
+            return `<span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">${escapeHtml(r)}</span>`;
         }
 
         function handleUnauthorized(res) {
@@ -994,7 +1138,7 @@
                 domains: "Domains",
                 logs: "Observability & Logs",
                 banned: "Blokir IP (Timer & Permanen)",
-                users: "Manajemen User"
+                users: "Manajemen User & Sandi"
             };
 
             views.forEach(v => {
@@ -1173,7 +1317,7 @@
                 `).join("");
             }
 
-            // Overview Banned IPs List (with live countdown or Permanen badge)
+            // Overview Banned IPs List
             const banContainer = document.getElementById("overviewBannedList");
             if (bannedIpsCache.length === 0) {
                 banContainer.innerHTML = '<div class="py-4 text-xs text-slate-500">Tidak ada IP yang sedang diblokir.</div>';
@@ -1224,14 +1368,19 @@
                     usersGrid.innerHTML = '<div class="text-xs text-slate-500 col-span-full">Belum ada user terdaftar.</div>';
                 } else {
                     usersGrid.innerHTML = usersCache.slice(0, 8).map(u => {
-                        const isAdm = u.role === "admin";
+                        const r = (u.role || "user").toLowerCase();
+                        const badgeStyle = r === "admin"
+                            ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                            : r === "user"
+                                ? "bg-sky-500/15 text-sky-300 border border-sky-500/30"
+                                : "bg-purple-500/15 text-purple-300 border border-purple-500/30";
                         return `
                             <button onclick="switchView('users')" type="button"
                                 class="p-3.5 rounded-xl bg-slate-950/90 hover:bg-slate-800/70 border border-slate-800 hover:border-sky-500/40 text-left transition flex items-center justify-between">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5">
                                         <span class="text-xs font-bold text-white truncate">${escapeHtml(u.username)}</span>
-                                        <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded ${isAdm ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" : "bg-sky-500/15 text-sky-300 border border-sky-500/30"}">${escapeHtml(u.role)}</span>
+                                        <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded ${badgeStyle}">${escapeHtml(u.role)}</span>
                                     </div>
                                     <div class="text-[11px] text-slate-400 mt-1 font-mono">${Number(u.total_domains)} website</div>
                                 </div>
@@ -1243,7 +1392,7 @@
             }
         }
 
-        // --- USERS MANAGEMENT (ADMIN) ---
+        // --- USERS MANAGEMENT (ADMIN: LIHAT SANDI, TAMBAH, EDIT SANDI & ROLE, HAPUS) ---
         async function loadUsers(notify = false) {
             if (CURRENT_ROLE !== "admin") return;
 
@@ -1259,6 +1408,38 @@
             }
         }
 
+        function toggleRowPassword(username) {
+            if (revealedPasswords.has(username)) {
+                revealedPasswords.delete(username);
+            } else {
+                revealedPasswords.add(username);
+            }
+            renderUsersTable();
+        }
+
+        function toggleAllPasswordsVisibility() {
+            showAllPasswords = !showAllPasswords;
+            if (showAllPasswords) {
+                usersCache.forEach(u => revealedPasswords.add(u.username));
+                document.getElementById("toggleAllPasswordsLabel").textContent = "Sembunyikan Semua Sandi";
+            } else {
+                revealedPasswords.clear();
+                document.getElementById("toggleAllPasswordsLabel").textContent = "Tampilkan Semua Sandi";
+            }
+            renderUsersTable();
+        }
+
+        async function copyUserPassword(username) {
+            const item = usersCache.find(u => u.username === username);
+            if (!item || !item.password) return;
+            try {
+                await navigator.clipboard.writeText(item.password);
+                showToast(`Kata sandi "${username}" disalin ke clipboard`, "info");
+            } catch {
+                showToast(`Kata sandi ${username}: ${item.password}`, "info");
+            }
+        }
+
         function renderUsersTable() {
             const tbody = document.getElementById("usersTableBody");
             if (!tbody) return;
@@ -1267,35 +1448,212 @@
             const roleFilter = document.getElementById("filterUserRole").value;
 
             const filtered = usersCache.filter(u => {
-                const matchText = u.username.toLowerCase().includes(query);
-                const matchRole = roleFilter === "all" || u.role === roleFilter;
+                const r = (u.role || "user").toLowerCase();
+                const matchText = u.username.toLowerCase().includes(query) || r.includes(query);
+                const matchRole = roleFilter === "all" ||
+                                  (roleFilter === "other" && r !== "admin" && r !== "user") ||
+                                  r === roleFilter;
                 return matchText && matchRole;
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" class="py-10 text-center text-slate-500 text-xs">Tidak ada user yang sesuai.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-slate-500 text-xs">Tidak ada user yang sesuai.</td></tr>';
                 return;
             }
 
             tbody.innerHTML = filtered.map(u => {
-                const isProtected = u.role === "admin" || u.username === CURRENT_USER;
-                const roleBadge = u.role === "admin"
-                    ? '<span class="inline-flex items-center px-2.5 py-0.5 text-xs font-bold uppercase rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Admin</span>'
-                    : '<span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">User</span>';
+                const isProtected = u.username === "admin" || u.username === CURRENT_USER;
+                const isRevealed = showAllPasswords || revealedPasswords.has(u.username);
+                const passwordDisplay = isRevealed
+                    ? `<span class="font-mono text-xs text-emerald-300 bg-slate-950 px-2.5 py-1 rounded border border-slate-800 select-all">${escapeHtml(u.password || "")}</span>`
+                    : `<span class="font-mono text-xs text-slate-500 tracking-widest select-none">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span>`;
 
-                const actionCell = isProtected
-                    ? '<span class="text-xs text-slate-500 font-medium">Akun Utama</span>'
-                    : `<button onclick="confirmDeleteUser('${escapeHtml(u.username)}')" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-2.5 py-1 rounded-lg text-xs font-semibold transition">Hapus User</button>`;
+                const deleteBtn = isProtected
+                    ? `<span class="px-2 py-1 text-[11px] text-slate-500 font-medium">Akun Utama</span>`
+                    : `<button onclick="confirmDeleteUser('${escapeHtml(u.username)}')" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-2.5 py-1 rounded-lg text-xs font-semibold transition">Hapus</button>`;
 
                 return `
                     <tr class="hover:bg-slate-800/40 transition">
                         <td class="py-3.5 px-4 font-bold text-white">${escapeHtml(u.username)}</td>
-                        <td class="py-3.5 px-4">${roleBadge}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="inline-flex items-center gap-1.5">
+                                ${passwordDisplay}
+                                <button type="button" onclick="toggleRowPassword('${escapeHtml(u.username)}')" title="${isRevealed ? "Sembunyikan Sandi" : "Lihat Sandi"}"
+                                    class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        ${isRevealed
+                                            ? '<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />'
+                                            : '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />'
+                                        }
+                                    </svg>
+                                </button>
+                                <button type="button" onclick="copyUserPassword('${escapeHtml(u.username)}')" title="Salin Kata Sandi"
+                                    class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-400 border border-slate-700 transition">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4">${renderRoleBadge(u.role)}</td>
                         <td class="py-3.5 px-4 font-mono text-xs text-slate-300">${Number(u.total_domains)} website</td>
-                        <td class="py-3.5 px-4 text-right">${actionCell}</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <button type="button" onclick="openEditUserModal('${escapeHtml(u.username)}')"
+                                    class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-lg text-xs font-semibold transition">
+                                    Edit
+                                </button>
+                                ${deleteBtn}
+                            </div>
+                        </td>
                     </tr>
                 `;
             }).join("");
+        }
+
+        // --- ADD USER MODAL (ADMIN) ---
+        function toggleAddUserCustomRole() {
+            const sel = document.getElementById("addUserRoleSelect").value;
+            const box = document.getElementById("addUserCustomRoleBox");
+            if (sel === "custom") box.classList.remove("hidden");
+            else box.classList.add("hidden");
+        }
+
+        function openAddUserModal() {
+            document.getElementById("addUserUsername").value = "";
+            document.getElementById("addUserPassword").value = "";
+            document.getElementById("addUserRoleSelect").value = "user";
+            document.getElementById("addUserCustomRoleInput").value = "";
+            toggleAddUserCustomRole();
+            document.getElementById("addUserModal").classList.remove("hidden");
+            setTimeout(() => document.getElementById("addUserUsername").focus(), 50);
+        }
+
+        function closeAddUserModal() {
+            document.getElementById("addUserModal").classList.add("hidden");
+        }
+
+        async function submitAddUser(e) {
+            e.preventDefault();
+            const username = document.getElementById("addUserUsername").value.trim();
+            const password = document.getElementById("addUserPassword").value.trim();
+            const roleChoice = document.getElementById("addUserRoleSelect").value;
+            const role = roleChoice === "custom"
+                ? document.getElementById("addUserCustomRoleInput").value.trim().toLowerCase()
+                : roleChoice;
+
+            if (!role) {
+                showToast("Nama role kustom tidak boleh kosong", "error");
+                return;
+            }
+
+            const res = await fetch("/admin/api/users", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password, role })
+            });
+
+            if (handleUnauthorized(res)) return;
+            if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                closeAddUserModal();
+                showToast(data.message || `User ${username} berhasil ditambahkan`);
+                await loadUsers(false);
+            } else {
+                const err = await res.json().catch(() => ({}));
+                showToast(err.detail || "Gagal menambahkan user", "error");
+            }
+        }
+
+        // --- EDIT USER MODAL (ADMIN: UBAH SANDI & ROLE) ---
+        function toggleEditUserCustomRole() {
+            const sel = document.getElementById("editUserRoleSelect").value;
+            const box = document.getElementById("editUserCustomRoleBox");
+            if (sel === "custom") box.classList.remove("hidden");
+            else box.classList.add("hidden");
+        }
+
+        function toggleEditUserPasswordType() {
+            const input = document.getElementById("editUserPassword");
+            const label = document.getElementById("editUserPassToggleText");
+            if (input.type === "text") {
+                input.type = "password";
+                label.textContent = "Lihat";
+            } else {
+                input.type = "text";
+                label.textContent = "Sembunyi";
+            }
+        }
+
+        function openEditUserModal(username) {
+            const item = usersCache.find(u => u.username === username);
+            if (!item) return;
+
+            document.getElementById("editUserUsername").value = item.username;
+            const passInput = document.getElementById("editUserPassword");
+            passInput.type = "text";
+            passInput.value = item.password || "";
+            document.getElementById("editUserPassToggleText").textContent = "Sembunyi";
+
+            const roleSelect = document.getElementById("editUserRoleSelect");
+            const customInput = document.getElementById("editUserCustomRoleInput");
+            const currentRole = (item.role || "user").toLowerCase();
+
+            if (currentRole === "admin" || currentRole === "user") {
+                roleSelect.value = currentRole;
+                customInput.value = "";
+            } else {
+                roleSelect.value = "custom";
+                customInput.value = currentRole;
+            }
+
+            // Kunci dropdown role jika akun admin utama atau akun yang sedang login
+            const lockRole = item.username === "admin" || item.username === CURRENT_USER;
+            roleSelect.disabled = lockRole;
+            if (lockRole) {
+                roleSelect.classList.add("opacity-60", "cursor-not-allowed");
+            } else {
+                roleSelect.classList.remove("opacity-60", "cursor-not-allowed");
+            }
+
+            toggleEditUserCustomRole();
+            document.getElementById("editUserModal").classList.remove("hidden");
+        }
+
+        function closeEditUserModal() {
+            document.getElementById("editUserModal").classList.add("hidden");
+        }
+
+        async function submitEditUser(e) {
+            e.preventDefault();
+            const username = document.getElementById("editUserUsername").value;
+            const password = document.getElementById("editUserPassword").value.trim();
+            const roleChoice = document.getElementById("editUserRoleSelect").value;
+            const role = roleChoice === "custom"
+                ? document.getElementById("editUserCustomRoleInput").value.trim().toLowerCase()
+                : roleChoice;
+
+            if (!role) {
+                showToast("Nama role kustom tidak boleh kosong", "error");
+                return;
+            }
+
+            const res = await fetch(`/admin/api/users/${encodeURIComponent(username)}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password, role })
+            });
+
+            if (handleUnauthorized(res)) return;
+            if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                closeEditUserModal();
+                showToast(data.message || `Data user ${username} diperbarui`);
+                await loadUsers(false);
+            } else {
+                const err = await res.json().catch(() => ({}));
+                showToast(err.detail || "Gagal memperbarui data user", "error");
+            }
         }
 
         function confirmDeleteUser(username) {
@@ -1309,6 +1667,7 @@
                     });
                     if (handleUnauthorized(res)) return;
                     if (res.ok) {
+                        revealedPasswords.delete(username);
                         showToast(`User ${username} berhasil dihapus`);
                         await syncAllData(false);
                     } else {
@@ -1890,7 +2249,7 @@
             );
         }
 
-        // LIVE COUNTDOWN TICKER EVERY 1 SECOND (ADMIN & USER)
+        // LIVE COUNTDOWN TICKER EVERY 1 SECOND
         function tickBanCountdowns() {
             if (bannedIpsCache.length === 0) return;
             let anyExpired = false;
