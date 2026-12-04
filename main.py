@@ -7,10 +7,12 @@ import re
 import hmac
 import hashlib
 import secrets
+import zipfile
 import httpx
 import sqlite3
 import socket
 import psycopg2
+from xml.sax.saxutils import escape as xml_escape
 from urllib.parse import unquote, urlparse
 from datetime import datetime
 from fastapi import FastAPI, Request, Response, HTTPException
@@ -109,6 +111,216 @@ def resolve_ban_seconds(
     if duration_minutes is not None:
         return 0 if int(duration_minutes) <= 0 else int(duration_minutes) * 60
     return 1800
+
+# --- GENERATOR EXCEL (.XLSX) RAPI TANPA DEPENDENSI EKSTERNAL ---
+def _clean_xml_text(value) -> str:
+    text = "" if value is None else str(value)
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
+    return xml_escape(text)
+
+def _split_threat_details(raw_threat: str) -> tuple[str, str]:
+    """Memisahkan nama serangan dan detail pelanggaran/durasi agar kolom Excel lebih terstruktur."""
+    text = (raw_threat or "").strip()
+    match = re.match(r"^(.*?)\s*\(([^()]+)\)\s*$", text)
+    if match:
+        return match.group(1).strip(), match.group(2).strip()
+    return text, "-"
+
+def build_attack_logs_xlsx(records: list[tuple], exported_by: str, filter_info: str) -> bytes:
+    """Membuat file Excel (.xlsx) terformat dengan header gelap, auto-filter, freeze panes, dan auto-width."""
+    export_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    headers = [
+        "No",
+        "ID Log",
+        "Waktu Kejadian",
+        "IP Penyerang",
+        "Domain Target",
+        "Jenis Serangan",
+        "Keterangan Pelanggaran"
+    ]
+    col_letters = ["A", "B", "C", "D", "E", "F", "G"]
+    max_widths = [len(h) + 4 for h in headers]
+
+    parsed_rows = []
+    for idx, r in enumerate(records, start=1):
+        log_id = int(r[0]) if r[0] is not None else 0
+        ts = str(r[1] or "-")
+        ip_addr = str(r[2] or "-")
+        dom = str(r[3] or "-")
+        threat_cat, threat_detail = _split_threat_details(r[4] or "-")
+        row_vals = [idx, log_id, ts, ip_addr, dom, threat_cat, threat_detail]
+        parsed_rows.append(row_vals)
+        for c_i, val in enumerate(row_vals):
+            max_widths[c_i] = max(max_widths[c_i], len(str(val)) + 4)
+
+    max_widths[0] = max(max_widths[0], 6)
+    max_widths[1] = max(max_widths[1], 9)
+    max_widths[2] = max(max_widths[2], 22)
+    max_widths[3] = max(max_widths[3], 18)
+    max_widths[4] = max(max_widths[4], 20)
+    max_widths[5] = max(max_widths[5], 26)
+    max_widths[6] = max(max_widths[6], 28)
+
+    cols_xml = "".join(
+        f'<col min="{i + 1}" max="{i + 1}" width="{min(w, 55)}" customWidth="1"/>'
+        for i, w in enumerate(max_widths)
+    )
+
+    title_text = _clean_xml_text("LAPORAN AUDIT LOG SERANGAN — WARDENWAF")
+    meta_text = _clean_xml_text(
+        f"Waktu Ekspor: {export_time}   |   Diekspor Oleh: {exported_by}   |   Filter: {filter_info}   |   Total Data: {len(parsed_rows)} log"
+    )
+
+    rows_xml = [
+        f'<row r="1" ht="28" customHeight="1">'
+        f'<c r="A1" s="1" t="inlineStr"><is><t xml:space="preserve">{title_text}</t></is></c>'
+        f'<c r="B1" s="1"/><c r="C1" s="1"/><c r="D1" s="1"/><c r="E1" s="1"/><c r="F1" s="1"/><c r="G1" s="1"/>'
+        f'</row>',
+        f'<row r="2" ht="20" customHeight="1">'
+        f'<c r="A2" s="2" t="inlineStr"><is><t xml:space="preserve">{meta_text}</t></is></c>'
+        f'<c r="B2" s="2"/><c r="C2" s="2"/><c r="D2" s="2"/><c r="E2" s="2"/><c r="F2" s="2"/><c r="G2" s="2"/>'
+        f'</row>',
+        '<row r="3" ht="10" customHeight="1"/>'
+    ]
+
+    header_cells = "".join(
+        f'<c r="{col_letters[i]}4" s="3" t="inlineStr"><is><t xml:space="preserve">{_clean_xml_text(h)}</t></is></c>'
+        for i, h in enumerate(headers)
+    )
+    rows_xml.append(f'<row r="4" ht="24" customHeight="1">{header_cells}</row>')
+
+    for idx, row_vals in enumerate(parsed_rows):
+        excel_row = 5 + idx
+        is_odd = idx % 2 == 1
+        s_center = "7" if is_odd else "6"
+        s_left = "5" if is_odd else "4"
+
+        cells = [
+            f'<c r="A{excel_row}" s="{s_center}" t="n"><v>{row_vals[0]}</v></c>',
+            f'<c r="B{excel_row}" s="{s_center}" t="n"><v>{row_vals[1]}</v></c>',
+            f'<c r="C{excel_row}" s="{s_center}" t="inlineStr"><is><t xml:space="preserve">{_clean_xml_text(row_vals[2])}</t></is></c>',
+            f'<c r="D{excel_row}" s="{s_center}" t="inlineStr"><is><t xml:space="preserve">{_clean_xml_text(row_vals[3])}</t></is></c>',
+            f'<c r="E{excel_row}" s="{s_left}" t="inlineStr"><is><t xml:space="preserve">{_clean_xml_text(row_vals[4])}</t></is></c>',
+            f'<c r="F{excel_row}" s="8" t="inlineStr"><is><t xml:space="preserve">{_clean_xml_text(row_vals[5])}</t></is></c>',
+            f'<c r="G{excel_row}" s="{s_left}" t="inlineStr"><is><t xml:space="preserve">{_clean_xml_text(row_vals[6])}</t></is></c>',
+        ]
+        rows_xml.append(f'<row r="{excel_row}" ht="20" customHeight="1">{"".join(cells)}</row>')
+
+    last_row = max(4, 4 + len(parsed_rows))
+    sheet_xml = f'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <dimension ref="A1:G{last_row}"/>
+  <sheetViews>
+    <sheetView workbookViewId="0">
+      <pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/>
+    </sheetView>
+  </sheetViews>
+  <sheetFormatPr defaultRowHeight="19"/>
+  <cols>{cols_xml}</cols>
+  <sheetData>{"".join(rows_xml)}</sheetData>
+  <autoFilter ref="A4:G{last_row}"/>
+  <mergeCells count="2">
+    <mergeCell ref="A1:G1"/>
+    <mergeCell ref="A2:G2"/>
+  </mergeCells>
+</worksheet>'''
+
+    styles_xml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="5">
+    <font><sz val="10"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+    <font><b/><sz val="13"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><i/><sz val="9"/><color rgb="FF334155"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FF991B1B"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="7">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF065F46"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0F172A"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEF2F2"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="9">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">
+      <alignment horizontal="left" vertical="center" indent="1"/>
+    </xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="left" vertical="center" indent="1"/>
+    </xf>
+    <xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="center" vertical="center"/>
+    </xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="left" vertical="center"/>
+    </xf>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="left" vertical="center"/>
+    </xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="center" vertical="center"/>
+    </xf>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="center" vertical="center"/>
+    </xf>
+    <xf numFmtId="0" fontId="4" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="left" vertical="center"/>
+    </xf>
+  </cellXfs>
+</styleSheet>'''
+
+    content_types_xml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>'''
+
+    root_rels_xml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>'''
+
+    wb_rels_xml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>'''
+
+    workbook_xml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Log Serangan WAF" sheetId="1" r:id="rId1"/>
+  </sheets>
+</workbook>'''
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", content_types_xml)
+        zf.writestr("_rels/.rels", root_rels_xml)
+        zf.writestr("xl/_rels/workbook.xml.rels", wb_rels_xml)
+        zf.writestr("xl/workbook.xml", workbook_xml)
+        zf.writestr("xl/styles.xml", styles_xml)
+        zf.writestr("xl/worksheets/sheet1.xml", sheet_xml)
+    return buf.getvalue()
 
 # --- 1. SETUP & MIGRASI DATABASE ---
 def init_db():
@@ -709,7 +921,6 @@ def add_domain(config: ClientConfig, request: Request):
     elif not origin.startswith(("http://", "https://")):
         origin = f"https://{origin}"
 
-    # Admin dan Operator langsung Approved; Staff dan User masuk antrean Pending (ACC)
     is_privileged_creator = role in ("admin", "operator")
     status = 'approved' if is_privileged_creator else 'pending'
     waf_status = bool(config.waf_enabled) if is_privileged_creator else False
@@ -802,7 +1013,7 @@ def delete_domain(target_domain: str, request: Request):
     conn.close()
     return {"message": "Domain dihapus"}
 
-# --- ENDPOINT LOG SERANGAN & EKSPOR CSV (RBAC) ---
+# --- ENDPOINT LOG SERANGAN & EKSPOR EXCEL (.XLSX) / CSV ---
 @app.get("/admin/api/logs")
 def get_attack_logs(request: Request):
     session = require_session(request)
@@ -834,7 +1045,7 @@ def get_attack_logs(request: Request):
     ]
 
 @app.get("/admin/api/logs/export")
-def export_attack_logs_csv(request: Request, search: str = "", threat: str = "all"):
+def export_attack_logs(request: Request, search: str = "", threat: str = "all", format: str = "xlsx"):
     session = require_session(request)
     if not can_export_logs(session["role"]):
         raise HTTPException(status_code=403, detail="Hanya admin atau auditor yang dapat mengekspor laporan log serangan")
@@ -849,24 +1060,49 @@ def export_attack_logs_csv(request: Request, search: str = "", threat: str = "al
     q_str = search.strip().lower()
     t_str = threat.strip().lower()
 
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow(["ID", "Waktu Kejadian", "IP Penyerang", "Domain Target", "Jenis Ancaman"])
-
+    filtered_rows = []
     for r in rows:
-        log_id, ts, ip_addr, dom, threat_type = r[0], r[1] or "", r[2] or "", r[3] or "", r[4] or ""
+        ip_addr, dom, threat_type = r[2] or "", r[3] or "", r[4] or ""
         if q_str and not (q_str in ip_addr.lower() or q_str in dom.lower() or q_str in threat_type.lower()):
             continue
         if t_str and t_str != "all" and t_str not in threat_type.lower():
             continue
-        writer.writerow([log_id, ts, ip_addr, dom, threat_type])
+        filtered_rows.append(r)
 
-    csv_content = "\ufeff" + output.getvalue()
-    filename = f"wardenwaf_attack_logs_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    ts_tag = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    if format.strip().lower() == "csv":
+        output = io.StringIO()
+        output.write("sep=;\r\n")
+        writer = csv.writer(output, delimiter=";")
+        writer.writerow(["No", "ID Log", "Waktu Kejadian", "IP Penyerang", "Domain Target", "Jenis Serangan", "Keterangan Pelanggaran"])
+        for idx, r in enumerate(filtered_rows, start=1):
+            cat, det = _split_threat_details(r[4] or "-")
+            writer.writerow([idx, r[0], r[1] or "-", r[2] or "-", r[3] or "-", cat, det])
+
+        csv_bytes = ("\ufeff" + output.getvalue()).encode("utf-8")
+        return Response(
+            content=csv_bytes,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="wardenwaf_attack_logs_{ts_tag}.csv"'}
+        )
+
+    filter_parts = []
+    if t_str and t_str != "all":
+        filter_parts.append(f"Ancaman={threat}")
+    if q_str:
+        filter_parts.append(f"Kata Kunci='{search.strip()}'")
+    filter_desc = ", ".join(filter_parts) if filter_parts else "Semua Log"
+
+    xlsx_bytes = build_attack_logs_xlsx(
+        filtered_rows,
+        exported_by=f"{session['username']} ({session['role']})",
+        filter_info=filter_desc
+    )
     return Response(
-        content=csv_content.encode("utf-8"),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="wardenwaf_attack_logs_{ts_tag}.xlsx"'}
     )
 
 @app.delete("/admin/api/logs/{log_id}")
