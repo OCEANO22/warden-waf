@@ -1,4 +1,6 @@
 import os
+import io
+import csv
 import json
 import time
 import re
@@ -46,8 +48,14 @@ def can_view_all_resources(role: str) -> bool:
     """Semua role staf/pengelola (selain user biasa) dapat memantau seluruh domain, log, dan blokir IP."""
     return role != "user"
 
+def can_view_users(role: str) -> bool:
+    return role in ("admin", "auditor")
+
+def can_export_logs(role: str) -> bool:
+    return role in ("admin", "auditor")
+
 def can_add_domain(role: str) -> bool:
-    return role in ("admin", "operator", "user")
+    return role in ("admin", "operator", "staff", "user")
 
 def can_edit_domain(role: str) -> bool:
     return role in ("admin", "operator")
@@ -55,8 +63,11 @@ def can_edit_domain(role: str) -> bool:
 def can_approve_domain(role: str) -> bool:
     return role in ("admin", "moderator")
 
-def can_manage_global_bans(role: str) -> bool:
-    return role in ("admin", "moderator")
+def can_create_or_edit_ban(role: str) -> bool:
+    return role in ("admin", "moderator", "user")
+
+def can_unblock_ip(role: str) -> bool:
+    return role in ("admin", "moderator", "staff", "user")
 
 def can_manage_own_bans(role: str) -> bool:
     return role == "user"
@@ -531,12 +542,13 @@ def logout():
     resp.delete_cookie("warden_admin_session")
     return resp
 
-# --- ENDPOINT KHUSUS ADMIN: LIHAT SANDI, TAMBAH, EDIT SANDI & ROLE, HAPUS USER ---
+# --- ENDPOINT DAFTAR USER (ADMIN: FULL + SANDI | AUDITOR: TANPA SANDI) ---
 @app.get("/admin/api/users")
 def get_registered_users(request: Request):
     session = require_session(request)
-    if session["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Hanya admin yang dapat melihat daftar user")
+    role = session["role"]
+    if not can_view_users(role):
+        raise HTTPException(status_code=403, detail="Hanya admin atau auditor yang dapat melihat daftar user")
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("""
@@ -549,10 +561,11 @@ def get_registered_users(request: Request):
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
+    is_admin = role == "admin"
     return [
         {
             "username": r[0],
-            "password": r[1],
+            "password": r[1] if is_admin else None,
             "role": r[2],
             "total_domains": r[3]
         }
@@ -696,6 +709,7 @@ def add_domain(config: ClientConfig, request: Request):
     elif not origin.startswith(("http://", "https://")):
         origin = f"https://{origin}"
 
+    # Admin dan Operator langsung Approved; Staff dan User masuk antrean Pending (ACC)
     is_privileged_creator = role in ("admin", "operator")
     status = 'approved' if is_privileged_creator else 'pending'
     waf_status = bool(config.waf_enabled) if is_privileged_creator else False
@@ -722,7 +736,9 @@ def add_domain(config: ClientConfig, request: Request):
     conn.commit()
     cursor.close()
     conn.close()
-    return {"message": "Pengajuan berhasil"}
+    return {
+        "message": "Domain aktif" if is_privileged_creator else "Pengajuan domain berhasil (menunggu ACC Admin/Moderator)"
+    }
 
 @app.put("/admin/api/domains/{target_domain}")
 def update_domain(target_domain: str, config: ClientUpdateConfig, request: Request):
@@ -786,7 +802,7 @@ def delete_domain(target_domain: str, request: Request):
     conn.close()
     return {"message": "Domain dihapus"}
 
-# --- ENDPOINT LOG SERANGAN (RBAC) ---
+# --- ENDPOINT LOG SERANGAN & EKSPOR CSV (RBAC) ---
 @app.get("/admin/api/logs")
 def get_attack_logs(request: Request):
     session = require_session(request)
@@ -816,6 +832,42 @@ def get_attack_logs(request: Request):
         }
         for r in rows
     ]
+
+@app.get("/admin/api/logs/export")
+def export_attack_logs_csv(request: Request, search: str = "", threat: str = "all"):
+    session = require_session(request)
+    if not can_export_logs(session["role"]):
+        raise HTTPException(status_code=403, detail="Hanya admin atau auditor yang dapat mengekspor laporan log serangan")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, timestamp, ip_address, domain, threat_type FROM attack_logs ORDER BY id DESC")
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    q_str = search.strip().lower()
+    t_str = threat.strip().lower()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["ID", "Waktu Kejadian", "IP Penyerang", "Domain Target", "Jenis Ancaman"])
+
+    for r in rows:
+        log_id, ts, ip_addr, dom, threat_type = r[0], r[1] or "", r[2] or "", r[3] or "", r[4] or ""
+        if q_str and not (q_str in ip_addr.lower() or q_str in dom.lower() or q_str in threat_type.lower()):
+            continue
+        if t_str and t_str != "all" and t_str not in threat_type.lower():
+            continue
+        writer.writerow([log_id, ts, ip_addr, dom, threat_type])
+
+    csv_content = "\ufeff" + output.getvalue()
+    filename = f"wardenwaf_attack_logs_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    return Response(
+        content=csv_content.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
 
 @app.delete("/admin/api/logs/{log_id}")
 def delete_single_log(log_id: int, request: Request):
@@ -896,7 +948,7 @@ def manual_ban_ip(data: ManualBanData, request: Request):
     session = require_session(request)
     role = session["role"]
 
-    if not (can_manage_global_bans(role) or can_manage_own_bans(role)):
+    if not can_create_or_edit_ban(role):
         raise HTTPException(status_code=403, detail=f"Role '{role}' tidak memiliki izin memblokir IP")
 
     clean_ip = data.ip_address.strip()
@@ -927,7 +979,7 @@ def manual_ban_ip(data: ManualBanData, request: Request):
 
     default_reason = (
         f"Diblokir Manual oleh {role.capitalize()} ({session['username']})"
-        if can_manage_global_bans(role)
+        if not can_manage_own_bans(role)
         else f"Diblokir oleh Pemilik ({session['username']})"
     )
     ban_info = ban_ip_with_escalation(
@@ -946,7 +998,7 @@ def update_banned_ip(target_ip: str, data: BanUpdateData, request: Request):
     session = require_session(request)
     role = session["role"]
 
-    if not (can_manage_global_bans(role) or can_manage_own_bans(role)):
+    if not can_create_or_edit_ban(role):
         raise HTTPException(status_code=403, detail=f"Role '{role}' tidak memiliki izin mengubah timer blokir IP")
 
     conn = get_db()
@@ -996,7 +1048,7 @@ def unblock_ip(target_ip: str, request: Request):
     session = require_session(request)
     role = session["role"]
 
-    if not (can_manage_global_bans(role) or can_manage_own_bans(role)):
+    if not can_unblock_ip(role):
         raise HTTPException(status_code=403, detail=f"Role '{role}' tidak memiliki izin membuka blokir IP")
 
     conn = get_db()
