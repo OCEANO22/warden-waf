@@ -12,9 +12,10 @@ import httpx
 import sqlite3
 import socket
 import psycopg2
+from collections import Counter
 from xml.sax.saxutils import escape as xml_escape
 from urllib.parse import unquote, urlparse
-from datetime import datetime
+from datetime import datetime, timedelta
 from fastapi import FastAPI, Request, Response, HTTPException
 from fastapi.responses import JSONResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -468,6 +469,11 @@ class ChallengeVerifyData(BaseModel):
     ans: int
     sig: str
 
+class SelfPasswordChangeData(BaseModel):
+    current_password: str
+    new_password: str
+    confirm_password: Optional[str] = None
+
 # --- FUNGSI SESI LOGIN PANEL ADMIN (SERVER-SIDE HTTPONLY COOKIE) ---
 def create_admin_session_token(username: str, role: str) -> str:
     exp_ts = str(int(time.time()) + 1800)
@@ -754,6 +760,47 @@ def logout():
     resp.delete_cookie("warden_admin_session")
     return resp
 
+@app.put("/api/account/password")
+def change_own_password(data: SelfPasswordChangeData, request: Request):
+    session = require_session(request)
+    username = session["username"]
+    current_pw = data.current_password
+    new_pw = data.new_password.strip()
+
+    if not current_pw:
+        raise HTTPException(status_code=400, detail="Password lama wajib diisi")
+    if len(new_pw) < 4:
+        raise HTTPException(status_code=400, detail="Password baru minimal 4 karakter")
+    if data.confirm_password is not None and new_pw != data.confirm_password.strip():
+        raise HTTPException(status_code=400, detail="Konfirmasi password baru tidak cocok")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(q("SELECT password FROM users WHERE username=?"), (username,))
+    row = cursor.fetchone()
+    if not row:
+        cursor.close()
+        conn.close()
+        raise HTTPException(status_code=404, detail="Akun pengguna tidak ditemukan")
+
+    stored_pw = str(row[0])
+    if not hmac.compare_digest(stored_pw.encode("utf-8"), current_pw.encode("utf-8")):
+        cursor.close()
+        conn.close()
+        raise HTTPException(status_code=400, detail="Password lama yang Anda masukkan salah")
+
+    if new_pw == stored_pw:
+        cursor.close()
+        conn.close()
+        raise HTTPException(status_code=400, detail="Password baru harus berbeda dari password lama")
+
+    cursor.execute(q("UPDATE users SET password=? WHERE username=?"), (new_pw, username))
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+    return {"status": "success", "message": "Password akun Anda berhasil diperbarui"}
+
 # --- ENDPOINT DAFTAR USER (ADMIN: FULL + SANDI | AUDITOR: TANPA SANDI) ---
 @app.get("/admin/api/users")
 def get_registered_users(request: Request):
@@ -1013,7 +1060,7 @@ def delete_domain(target_domain: str, request: Request):
     conn.close()
     return {"message": "Domain dihapus"}
 
-# --- ENDPOINT LOG SERANGAN & EKSPOR EXCEL (.XLSX) / CSV ---
+# --- ENDPOINT LOG SERANGAN, ANALITIK & EKSPOR EXCEL (.XLSX) / CSV ---
 @app.get("/admin/api/logs")
 def get_attack_logs(request: Request):
     session = require_session(request)
@@ -1043,6 +1090,161 @@ def get_attack_logs(request: Request):
         }
         for r in rows
     ]
+
+def _classify_threat(threat_type: str) -> str:
+    t = (threat_type or "").lower()
+    if any(k in t for k in ("sqli", "xss", "injection")):
+        return "sqli_xss"
+    if any(k in t for k in ("ddos", "flood", "rate limit")):
+        return "ddos"
+    return "other"
+
+@app.get("/admin/api/analytics")
+def get_attack_analytics(request: Request, days: int = 7):
+    session = require_session(request)
+    if days not in (7, 14, 30):
+        days = 7
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    if can_view_all_resources(session["role"]):
+        cursor.execute(
+            "SELECT id, timestamp, ip_address, domain, threat_type FROM attack_logs ORDER BY id DESC"
+        )
+    else:
+        cursor.execute(
+            q("""SELECT a.id, a.timestamp, a.ip_address, a.domain, a.threat_type
+                 FROM attack_logs a
+                 INNER JOIN clients c ON a.domain = c.domain
+                 WHERE c.owner=?
+                 ORDER BY a.id DESC"""),
+            (session["username"],)
+        )
+    log_rows = cursor.fetchall()
+
+    cursor.execute("SELECT ip_address, banned_until FROM banned_ips")
+    ban_rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    now_ts = time.time()
+    active_banned_ips = {
+        r[0] for r in ban_rows
+        if r[1] is None or now_ts < float(r[1])
+    }
+
+    today = datetime.now().date()
+    date_keys = [
+        (today - timedelta(days=i)).strftime("%Y-%m-%d")
+        for i in range(days - 1, -1, -1)
+    ]
+    date_set = set(date_keys)
+
+    daily_map = {
+        dk: {
+            "date": dk,
+            "label": datetime.strptime(dk, "%Y-%m-%d").strftime("%d/%m"),
+            "total": 0,
+            "sqli_xss": 0,
+            "ddos": 0,
+            "other": 0,
+        }
+        for dk in date_keys
+    }
+
+    threat_labels = {
+        "sqli_xss": "SQLi / XSS",
+        "ddos": "DDoS / Flood",
+        "other": "Lainnya",
+    }
+    threat_totals = {"sqli_xss": 0, "ddos": 0, "other": 0}
+    attacker_map = {}
+    domain_counter = Counter()
+    total_in_range = 0
+
+    for _, ts_raw, ip_raw, dom_raw, threat_raw in log_rows:
+        ts_str = str(ts_raw or "").strip()
+        try:
+            dt_key = datetime.strptime(ts_str[:19], "%Y-%m-%d %H:%M:%S").strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+
+        if dt_key not in date_set:
+            continue
+
+        ip_addr = str(ip_raw or "unknown").strip()
+        dom_name = str(dom_raw or "-").strip()
+        cat = _classify_threat(threat_raw)
+
+        total_in_range += 1
+        daily_map[dt_key]["total"] += 1
+        daily_map[dt_key][cat] += 1
+        threat_totals[cat] += 1
+        domain_counter[dom_name] += 1
+
+        entry = attacker_map.get(ip_addr)
+        if not entry:
+            entry = {
+                "count": 0,
+                "last_seen": ts_str,
+                "domains": set(),
+                "threats": Counter(),
+            }
+            attacker_map[ip_addr] = entry
+
+        entry["count"] += 1
+        if ts_str > entry["last_seen"]:
+            entry["last_seen"] = ts_str
+        entry["domains"].add(dom_name)
+        entry["threats"][cat] += 1
+
+    trend = [daily_map[dk] for dk in date_keys]
+    peak_entry = max(trend, key=lambda x: x["total"], default=None)
+    peak_day = (
+        {"date": peak_entry["date"], "label": peak_entry["label"], "count": peak_entry["total"]}
+        if peak_entry and peak_entry["total"] > 0
+        else None
+    )
+
+    sorted_attackers = sorted(
+        attacker_map.items(),
+        key=lambda kv: (kv[1]["count"], kv[1]["last_seen"]),
+        reverse=True,
+    )[:8]
+
+    top_attackers = [
+        {
+            "ip_address": ip_addr,
+            "count": info["count"],
+            "last_seen": info["last_seen"],
+            "domains": sorted(info["domains"]),
+            "main_threat": threat_labels[info["threats"].most_common(1)[0][0]],
+            "is_banned": ip_addr in active_banned_ips,
+        }
+        for ip_addr, info in sorted_attackers
+    ]
+
+    top_domains = [
+        {"domain": dom, "count": cnt}
+        for dom, cnt in domain_counter.most_common(5)
+    ]
+
+    return {
+        "days": days,
+        "summary": {
+            "total_in_range": total_in_range,
+            "total_all_time": len(log_rows),
+            "unique_attackers": len(attacker_map),
+            "sqli_xss_count": threat_totals["sqli_xss"],
+            "ddos_count": threat_totals["ddos"],
+            "other_count": threat_totals["other"],
+            "peak_day": peak_day,
+        },
+        "trend": trend,
+        "top_attackers": top_attackers,
+        "top_domains": top_domains,
+    }
 
 @app.get("/admin/api/logs/export")
 def export_attack_logs(request: Request, search: str = "", threat: str = "all", format: str = "xlsx"):

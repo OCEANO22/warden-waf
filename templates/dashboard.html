@@ -128,6 +128,18 @@
                 </span>
                 <span id="badgeUsersCount" class="px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">0</span>
             </button>
+
+            <div class="pt-4 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Pengaturan Akun
+            </div>
+
+            <button onclick="openChangePasswordModal()" id="nav-account-password" type="button"
+                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-slate-400 hover:bg-slate-800/60 hover:text-emerald-300 border border-transparent transition">
+                <svg class="w-4 h-4 text-emerald-400/80" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                </svg>
+                <span>Ganti Password</span>
+            </button>
         </nav>
 
         <!-- SIDEBAR NETWORK STATUS FOOTER -->
@@ -147,20 +159,20 @@
 
         <!-- TOP HEADER BAR -->
         <header class="h-14 px-4 sm:px-6 border-b border-slate-800/90 bg-slate-950/80 backdrop-blur-md flex items-center justify-between sticky top-0 z-20">
-            <div class="flex items-center gap-3">
-                <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:text-white">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:text-white shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                     </svg>
                 </button>
-                <div class="flex items-center gap-2 text-xs text-slate-500">
-                    <span class="font-medium text-slate-400">WardenWAF</span>
-                    <span>/</span>
-                    <span id="breadcrumbCurrent" class="font-semibold text-white">Beranda WAF</span>
+                <div class="flex items-center gap-2 text-xs text-slate-500 min-w-0">
+                    <span class="font-medium text-slate-400 hidden sm:inline">WardenWAF</span>
+                    <span class="hidden sm:inline">/</span>
+                    <span id="breadcrumbCurrent" class="font-semibold text-white truncate">Beranda WAF</span>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2">
                 <button id="topAddDomainBtn" onclick="openAddDomainModal()"
                     class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-sm">
                     <span>+ Tambah Domain</span>
@@ -174,12 +186,20 @@
                     <span class="hidden md:inline">Refresh</span>
                 </button>
 
-                <div class="h-4 w-px bg-slate-800 mx-0.5"></div>
+                <div class="h-4 w-px bg-slate-800 mx-0.5 hidden sm:block"></div>
 
                 <div class="flex items-center gap-2 text-xs">
                     <span class="hidden sm:inline font-semibold text-slate-200">{{ username }}</span>
                     <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold uppercase text-emerald-400">{{ role }}</span>
                 </div>
+
+                <button onclick="openChangePasswordModal()" title="Ganti Password Akun"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 hover:border-emerald-500/40 text-slate-300 hover:text-emerald-300 text-xs font-semibold transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                    </svg>
+                    <span class="hidden md:inline">Ganti Sandi</span>
+                </button>
 
                 <button onclick="logout()"
                     class="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold transition">
@@ -356,6 +376,47 @@
                 </section>
             </div>
 
+            <!-- RINGKASAN ANALITIK & TOP ATTACKER PREVIEW ON OVERVIEW -->
+            <section class="rounded-2xl border border-slate-800 bg-slate-900/75 backdrop-blur-md p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <h2 id="overviewAnalyticsTitle" class="text-sm font-bold text-white">Tren Serangan (7 Hari Terakhir)</h2>
+                        <span id="overviewAnalyticsTotal" class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">0 event</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="overviewAnalyticsPeak" class="text-[11px] font-mono text-slate-400 hidden sm:inline">Puncak: -</span>
+                        <button onclick="switchView('logs')" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition">Detail analitik &rarr;</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div class="lg:col-span-2 rounded-xl bg-slate-950/80 border border-slate-800 p-4">
+                        <div class="flex items-center justify-between mb-2 text-[11px] text-slate-400">
+                            <span class="font-medium">Distribusi Harian</span>
+                            <div class="flex items-center gap-3">
+                                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-amber-500"></span>SQLi/XSS</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-rose-500"></span>DDoS</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-sky-400"></span>Lainnya</span>
+                            </div>
+                        </div>
+                        <div id="overviewAnalyticsChartWrap" class="h-[140px] flex items-center justify-center text-xs text-slate-500">
+                            Memuat grafik tren...
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4 flex flex-col">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Top 3 Attacker</span>
+                            <button onclick="switchView('logs')" class="text-[11px] text-slate-400 hover:text-emerald-400 transition">Semua &rsaquo;</button>
+                        </div>
+                        <div id="overviewTopAttackersList" class="divide-y divide-slate-800/80 flex-1 flex flex-col justify-center">
+                            <div class="text-xs text-slate-500 text-center py-4">Belum ada data penyerang.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- ADMIN & AUDITOR: REGISTERED USERS SUMMARY PANEL ON OVERVIEW -->
             <section id="overviewUsersSection" class="hidden rounded-2xl border border-slate-800 bg-slate-900/75 backdrop-blur-md p-5 space-y-4">
                 <div class="flex items-center justify-between">
@@ -489,12 +550,12 @@
             </div>
         </section>
 
-        <!-- VIEW 4: ATTACK LOGS -->
+        <!-- VIEW 4: ATTACK LOGS & ANALYTICS -->
         <section id="view-logs" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-8 space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 class="text-xl font-extrabold text-white">Observability &amp; Log Serangan</h1>
-                    <p class="text-xs text-slate-400 mt-0.5">Rekaman percobaan SQL Injection, XSS, dan DDoS Flood yang dicegat mesin WardenWAF.</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Analitik tren ancaman, daftar penyerang teraktif, dan rekaman percobaan SQLi, XSS, serta DDoS Flood.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button id="exportLogsCsvBtn" onclick="exportLogsCsv()"
@@ -508,14 +569,136 @@
                         class="hidden px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-semibold transition">
                         Bersihkan Semua Log
                     </button>
-                    <button onclick="loadLogs(true)"
+                    <button onclick="loadLogsAndAnalytics(true)"
                         class="px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl text-xs font-medium transition">
-                        Refresh Log
+                        Refresh Data
                     </button>
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <!-- ANALYTICS DASHBOARD PANEL -->
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/75 backdrop-blur-md p-5 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-sm font-extrabold text-white">Grafik Analitik &amp; Top Attacker</h2>
+                            <span id="analyticsScopeBadge" class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Global</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Aggregasi otomatis dari seluruh log serangan yang tersimpan di database.</p>
+                    </div>
+                    <div class="inline-flex items-center p-1 rounded-xl bg-slate-950 border border-slate-800 self-start">
+                        <button type="button" id="analyticsRange-7" onclick="setAnalyticsRange(7)"
+                            class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition">
+                            7 Hari
+                        </button>
+                        <button type="button" id="analyticsRange-14" onclick="setAnalyticsRange(14)"
+                            class="px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent transition">
+                            14 Hari
+                        </button>
+                        <button type="button" id="analyticsRange-30" onclick="setAnalyticsRange(30)"
+                            class="px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent transition">
+                            30 Hari
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI SUMMARY CARDS -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-4">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Serangan Terdeteksi</div>
+                        <div id="kpiTotalInRange" class="text-2xl font-extrabold font-mono text-white mt-1">0</div>
+                        <div id="kpiTotalAllTime" class="text-[11px] text-slate-500 mt-1">Sepanjang waktu: 0</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-4">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">IP Penyerang Unik</div>
+                        <div id="kpiUniqueAttackers" class="text-2xl font-extrabold font-mono text-rose-400 mt-1">0</div>
+                        <div id="kpiRangeLabel" class="text-[11px] text-slate-500 mt-1">Dalam 7 hari terakhir</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-4">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">SQLi/XSS vs DDoS</div>
+                        <div class="text-2xl font-extrabold font-mono mt-1 flex items-baseline gap-1.5">
+                            <span id="kpiSqliXss" class="text-amber-400">0</span>
+                            <span class="text-sm text-slate-600">/</span>
+                            <span id="kpiDdos" class="text-rose-400">0</span>
+                        </div>
+                        <div id="kpiOtherCount" class="text-[11px] text-slate-500 mt-1">Lainnya: 0</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-4">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Puncak Serangan</div>
+                        <div id="kpiPeakDay" class="text-2xl font-extrabold font-mono text-emerald-400 mt-1">-</div>
+                        <div id="kpiPeakCount" class="text-[11px] text-slate-500 mt-1">Belum ada lonjakan</div>
+                    </div>
+                </div>
+
+                <!-- CHARTS GRID -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <!-- STACKED BAR TREND CHART -->
+                    <div class="lg:col-span-2 rounded-xl bg-slate-950/90 border border-slate-800 p-4 flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <span class="text-xs font-bold text-slate-200">Tren Serangan Harian</span>
+                            <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>SQLi / XSS</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>DDoS / Flood</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400"></span>Lainnya</span>
+                            </div>
+                        </div>
+                        <div class="relative flex-1 min-h-[220px]">
+                            <div id="analyticsTrendWrap" class="w-full h-[220px] flex items-center justify-center text-xs text-slate-500">
+                                Memuat grafik analitik...
+                            </div>
+                            <div id="analyticsTrendTooltip" class="hidden pointer-events-none absolute z-20 px-3 py-2 rounded-xl bg-slate-900/95 border border-slate-700 shadow-2xl text-[11px] text-slate-200 min-w-[148px]"></div>
+                        </div>
+                    </div>
+
+                    <!-- DONUT + TOP DOMAINS -->
+                    <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-4 flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="text-xs font-bold text-slate-200 mb-3">Komposisi Ancaman</div>
+                            <div id="analyticsDonutWrap" class="flex items-center justify-center gap-4 min-h-[112px] text-xs text-slate-500">
+                                Memuat...
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-800/80 pt-3">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Top Domain Target</div>
+                            <div id="analyticsTopDomainsList" class="space-y-2 text-xs text-slate-500">
+                                <div>Belum ada data domain target.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TOP ATTACKERS TABLE -->
+                <div class="rounded-xl border border-slate-800 bg-slate-950/70 overflow-hidden">
+                    <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-950/90">
+                        <div class="text-xs font-bold text-white">Top Attacker (Paling Aktif)</div>
+                        <span class="text-[11px] text-slate-500">Klik IP untuk memfilter tabel log di bawah &bull; Maks. 8 IP</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-800/90 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-950/40">
+                                    <th class="py-2.5 px-4 w-12">#</th>
+                                    <th class="py-2.5 px-4">IP Penyerang</th>
+                                    <th class="py-2.5 px-4">Frekuensi</th>
+                                    <th class="py-2.5 px-4">Ancaman Utama</th>
+                                    <th class="py-2.5 px-4">Domain Target</th>
+                                    <th class="py-2.5 px-4">Terakhir Terlihat</th>
+                                    <th class="py-2.5 px-4 text-right">Status &amp; Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topAttackersTableBody" class="divide-y divide-slate-800/70">
+                                <tr>
+                                    <td colspan="7" class="py-6 text-center text-slate-500">Memuat daftar Top Attacker...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FILTER & LOG TABLE -->
+            <div class="flex flex-wrap items-center gap-2 pt-2">
                 <input type="text" id="searchLogsInput" oninput="renderLogsTable()" placeholder="Cari IP penyerang atau domain..."
                     class="w-full sm:w-72 px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
                 <select id="filterThreatType" onchange="renderLogsTable()"
@@ -619,6 +802,81 @@
             </div>
         </section>
 
+    </div>
+
+    <!-- MODAL: GANTI PASSWORD AKUN SENDIRI (SEMUA ROLE) -->
+    <div id="changeOwnPasswordModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-sm font-bold text-white">Ganti Password Akun Saya</h3>
+                </div>
+                <button type="button" onclick="closeChangePasswordModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+            </div>
+            <form onsubmit="submitChangeOwnPassword(event)" class="p-6 space-y-4">
+                <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Akun Aktif</div>
+                        <div id="ownPwUsername" class="text-xs font-bold text-white mt-0.5">{{ username }}</div>
+                    </div>
+                    <div id="ownPwRoleBadge"></div>
+                </div>
+
+                <div id="ownPwErrorBox" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-300 font-medium"></div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Password Lama</label>
+                    <div class="relative flex items-center">
+                        <input type="password" id="ownCurrentPassword" required autocomplete="current-password" placeholder="Masukkan password saat ini"
+                            class="w-full px-3.5 py-2.5 pr-16 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                        <button type="button" onclick="togglePasswordInput('ownCurrentPassword', this)"
+                            class="absolute right-2.5 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 transition">
+                            Lihat
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Password Baru</label>
+                    <div class="relative flex items-center">
+                        <input type="password" id="ownNewPassword" required minlength="4" autocomplete="new-password" placeholder="Minimal 4 karakter"
+                            class="w-full px-3.5 py-2.5 pr-16 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                        <button type="button" onclick="togglePasswordInput('ownNewPassword', this)"
+                            class="absolute right-2.5 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 transition">
+                            Lihat
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Konfirmasi Password Baru</label>
+                    <div class="relative flex items-center">
+                        <input type="password" id="ownConfirmPassword" required minlength="4" autocomplete="new-password" placeholder="Ulangi password baru"
+                            class="w-full px-3.5 py-2.5 pr-16 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                        <button type="button" onclick="togglePasswordInput('ownConfirmPassword', this)"
+                            class="absolute right-2.5 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 transition">
+                            Lihat
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeChangePasswordModal()"
+                        class="px-4 py-2 rounded-xl border border-slate-800 bg-slate-950 hover:bg-slate-800 text-slate-300 text-xs font-semibold transition">
+                        Batal
+                    </button>
+                    <button type="submit" id="ownPwSubmitBtn"
+                        class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">
+                        Simpan Password
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <!-- MODAL: TAMBAH USER BARU (ADMIN) -->
@@ -1042,6 +1300,8 @@
         let bannedIpsCache = [];
         let logsCache = [];
         let usersCache = [];
+        let analyticsCache = null;
+        let analyticsDays = 7;
         let revealedPasswords = new Set();
         let showAllPasswords = false;
         let confirmCallback = null;
@@ -1196,6 +1456,108 @@
 
             document.getElementById("breadcrumbCurrent").textContent = labels[viewName] || "Beranda WAF";
             toggleMobileSidebar(false);
+
+            if (viewName === "logs" && analyticsCache) {
+                renderAnalytics();
+            }
+        }
+
+        // --- GANTI PASSWORD AKUN SENDIRI (SEMUA ROLE) ---
+        function togglePasswordInput(inputId, btnEl) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            if (input.type === "password") {
+                input.type = "text";
+                btnEl.textContent = "Tutup";
+            } else {
+                input.type = "password";
+                btnEl.textContent = "Lihat";
+            }
+        }
+
+        function setOwnPwError(msg) {
+            const box = document.getElementById("ownPwErrorBox");
+            if (!msg) {
+                box.classList.add("hidden");
+                box.textContent = "";
+                return;
+            }
+            box.textContent = msg;
+            box.classList.remove("hidden");
+        }
+
+        function openChangePasswordModal() {
+            toggleMobileSidebar(false);
+            document.getElementById("ownPwUsername").textContent = CURRENT_USER;
+            document.getElementById("ownPwRoleBadge").innerHTML = renderRoleBadge(CURRENT_ROLE);
+            setOwnPwError("");
+
+            ["ownCurrentPassword", "ownNewPassword", "ownConfirmPassword"].forEach(id => {
+                const el = document.getElementById(id);
+                el.value = "";
+                el.type = "password";
+                const toggleBtn = el.parentElement.querySelector("button");
+                if (toggleBtn) toggleBtn.textContent = "Lihat";
+            });
+
+            document.getElementById("changeOwnPasswordModal").classList.remove("hidden");
+            setTimeout(() => document.getElementById("ownCurrentPassword").focus(), 50);
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById("changeOwnPasswordModal").classList.add("hidden");
+            setOwnPwError("");
+        }
+
+        async function submitChangeOwnPassword(e) {
+            e.preventDefault();
+            setOwnPwError("");
+
+            const current_password = document.getElementById("ownCurrentPassword").value;
+            const new_password = document.getElementById("ownNewPassword").value.trim();
+            const confirm_password = document.getElementById("ownConfirmPassword").value.trim();
+
+            if (!current_password) {
+                setOwnPwError("Password lama wajib diisi.");
+                return;
+            }
+            if (new_password.length < 4) {
+                setOwnPwError("Password baru minimal 4 karakter.");
+                return;
+            }
+            if (new_password !== confirm_password) {
+                setOwnPwError("Konfirmasi password baru tidak cocok.");
+                return;
+            }
+
+            const btn = document.getElementById("ownPwSubmitBtn");
+            btn.disabled = true;
+            btn.textContent = "Menyimpan...";
+
+            try {
+                const res = await fetch("/api/account/password", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ current_password, new_password, confirm_password })
+                });
+
+                if (handleUnauthorized(res)) return;
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    closeChangePasswordModal();
+                    showToast(data.message || "Password akun Anda berhasil diperbarui");
+                    if (CAN_VIEW_USERS) {
+                        await loadUsers(false);
+                    }
+                } else {
+                    setOwnPwError(data.detail || "Gagal memperbarui password.");
+                }
+            } catch {
+                setOwnPwError("Terjadi gangguan jaringan saat menghubungi server.");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Simpan Password";
+            }
         }
 
         // --- HERO INSTANT SEARCH ---
@@ -1304,6 +1666,15 @@
                 document.getElementById("overviewUsersSection").classList.remove("hidden");
             }
 
+            const analyticsBadge = document.getElementById("analyticsScopeBadge");
+            if (IS_USER) {
+                analyticsBadge.textContent = "Domain Milik Anda";
+                analyticsBadge.className = "px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-sky-500/15 text-sky-300 border border-sky-500/30";
+            } else {
+                analyticsBadge.textContent = "Global";
+                analyticsBadge.className = "px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+            }
+
             const noticeBanner = document.getElementById("roleDomainNoticeBanner");
             if (IS_ADMIN) {
                 document.getElementById("clearAllLogsBtn").classList.remove("hidden");
@@ -1365,6 +1736,7 @@
                 loadDomains(false),
                 loadLogs(false),
                 loadBannedIps(false),
+                loadAnalytics(false),
                 CAN_VIEW_USERS ? loadUsers(false) : Promise.resolve()
             ]);
 
@@ -1396,7 +1768,7 @@
                     <button onclick="switchView('domains')" type="button"
                         class="w-full py-3 px-1 flex items-center justify-between text-left hover:bg-slate-800/40 rounded-lg transition group">
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-2 h-2 rounded-full ${d.waf_enabled ? "bg-emerald-400 shadow-xs shadow-emerald-400" : "bg-amber-400"} shrink-0"></span>
+                            <span class="w-2 h-2 rounded-full ${d.waf_enabled ? "bg-emerald-400" : "bg-amber-400"} shrink-0"></span>
                             <span class="text-xs font-semibold text-slate-200 group-hover:text-emerald-400 truncate">${escapeHtml(d.domain)}</span>
                         </div>
                         <span class="text-slate-500 group-hover:text-emerald-400 text-xs ml-2">&rsaquo;</span>
@@ -1482,6 +1854,414 @@
                     }).join("");
                 }
             }
+        }
+
+        // --- ANALYTICS & TOP ATTACKER ---
+        async function setAnalyticsRange(days) {
+            analyticsDays = days;
+            [7, 14, 30].forEach(d => {
+                const btn = document.getElementById(`analyticsRange-${d}`);
+                if (!btn) return;
+                if (d === days) {
+                    btn.className = "px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition";
+                } else {
+                    btn.className = "px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent transition";
+                }
+            });
+            await loadAnalytics(false);
+        }
+
+        async function loadAnalytics(notify = false) {
+            try {
+                const res = await fetch(`/admin/api/analytics?days=${encodeURIComponent(analyticsDays)}`);
+                if (handleUnauthorized(res) || !res.ok) return;
+                analyticsCache = await res.json();
+                renderAnalytics();
+                if (notify) showToast("Analitik serangan diperbarui", "info");
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function buildStackedTrendSvg(trend, options = {}) {
+            const width = options.width || 640;
+            const height = options.height || 220;
+            const padLeft = options.padLeft || 36;
+            const padRight = options.padRight || 14;
+            const padTop = options.padTop || 14;
+            const padBottom = options.padBottom || 28;
+            const chartW = width - padLeft - padRight;
+            const chartH = height - padTop - padBottom;
+
+            const maxRaw = Math.max(0, ...trend.map(t => Number(t.total || 0)));
+            const yMax = maxRaw === 0 ? 4 : Math.ceil(maxRaw / 4) * 4;
+            const gridSteps = 4;
+
+            let gridLines = "";
+            for (let i = 0; i <= gridSteps; i++) {
+                const val = Math.round((yMax / gridSteps) * i);
+                const y = padTop + chartH - (chartH * (i / gridSteps));
+                gridLines += `
+                    <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}"
+                        stroke="#1e293b" stroke-width="1" ${i === 0 ? "" : 'stroke-dasharray="3 4"'} />
+                    <text x="${padLeft - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end"
+                        fill="#64748b" font-size="10" font-family="JetBrains Mono, monospace">${val}</text>
+                `;
+            }
+
+            const count = Math.max(1, trend.length);
+            const slotW = chartW / count;
+            const barW = Math.min(options.maxBarW || 28, Math.max(4, slotW * 0.62));
+            const labelStep = count > 20 ? 5 : count > 10 ? 2 : 1;
+
+            let bars = "";
+            let labels = "";
+            let hitAreas = "";
+
+            trend.forEach((pt, idx) => {
+                const xCenter = padLeft + slotW * idx + slotW / 2;
+                const xBar = xCenter - barW / 2;
+                const sqli = Number(pt.sqli_xss || 0);
+                const ddos = Number(pt.ddos || 0);
+                const other = Number(pt.other || 0);
+
+                let currentY = padTop + chartH;
+
+                const segs = [
+                    { val: sqli, color: "#f59e0b" },
+                    { val: ddos, color: "#f43f5e" },
+                    { val: other, color: "#38bdf8" }
+                ];
+
+                segs.forEach((seg, sIdx) => {
+                    if (seg.val <= 0) return;
+                    const segH = Math.max(2, (seg.val / yMax) * chartH);
+                    const yTop = Math.max(padTop, currentY - segH);
+                    const actualH = Math.max(1, currentY - yTop);
+                    bars += `<rect x="${xBar.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${actualH.toFixed(1)}"
+                        rx="${sIdx === segs.length - 1 || (sIdx === 1 && other === 0) || (sIdx === 0 && ddos === 0 && other === 0) ? 2 : 0}"
+                        fill="${seg.color}" />`;
+                    currentY = yTop;
+                });
+
+                if (idx % labelStep === 0 || idx === count - 1) {
+                    labels += `<text x="${xCenter.toFixed(1)}" y="${height - 8}" text-anchor="middle"
+                        fill="#64748b" font-size="9.5" font-family="JetBrains Mono, monospace">${escapeHtml(pt.label)}</text>`;
+                }
+
+                if (options.interactive) {
+                    hitAreas += `<rect class="trend-hit-area cursor-pointer" data-idx="${idx}"
+                        x="${(padLeft + slotW * idx).toFixed(1)}" y="${padTop}"
+                        width="${slotW.toFixed(1)}" height="${chartH}"
+                        fill="transparent" />`;
+                }
+            });
+
+            return `
+                <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible">
+                    ${gridLines}
+                    ${bars}
+                    ${labels}
+                    ${hitAreas}
+                </svg>
+            `;
+        }
+
+        function renderAnalytics() {
+            if (!analyticsCache) return;
+
+            const days = analyticsCache.days || analyticsDays;
+            const s = analyticsCache.summary || {};
+            const trend = Array.isArray(analyticsCache.trend) ? analyticsCache.trend : [];
+            const topAttackers = Array.isArray(analyticsCache.top_attackers) ? analyticsCache.top_attackers : [];
+            const topDomains = Array.isArray(analyticsCache.top_domains) ? analyticsCache.top_domains : [];
+
+            // --- OVERVIEW PREVIEW ---
+            document.getElementById("overviewAnalyticsTitle").textContent = `Tren Serangan (${days} Hari Terakhir)`;
+            document.getElementById("overviewAnalyticsTotal").textContent = `${Number(s.total_in_range || 0)} event`;
+            const peakText = s.peak_day ? `Puncak: ${s.peak_day.label} (${s.peak_day.count})` : "Puncak: -";
+            document.getElementById("overviewAnalyticsPeak").textContent = peakText;
+
+            const ovChartWrap = document.getElementById("overviewAnalyticsChartWrap");
+            if (trend.length === 0) {
+                ovChartWrap.innerHTML = '<div class="text-xs text-slate-500">Belum ada data tren.</div>';
+            } else {
+                ovChartWrap.innerHTML = buildStackedTrendSvg(trend, {
+                    width: 600,
+                    height: 140,
+                    padLeft: 30,
+                    padRight: 10,
+                    padTop: 10,
+                    padBottom: 24,
+                    maxBarW: 24,
+                    interactive: false
+                });
+            }
+
+            const ovAttList = document.getElementById("overviewTopAttackersList");
+            if (topAttackers.length === 0) {
+                ovAttList.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">Belum ada data penyerang pada rentang ini.</div>';
+            } else {
+                ovAttList.innerHTML = topAttackers.slice(0, 3).map((a, idx) => {
+                    const rankClass = idx === 0
+                        ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                        : idx === 1
+                            ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                            : "bg-sky-500/20 text-sky-300 border-sky-500/40";
+                    return `
+                        <button type="button" data-filter-ip="${escapeHtml(a.ip_address)}"
+                            class="ov-attacker-btn py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-800/40 px-1 rounded-lg transition w-full">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-5 h-5 rounded-md border text-[10px] font-bold font-mono flex items-center justify-center shrink-0 ${rankClass}">${idx + 1}</span>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-mono font-bold text-white truncate">${escapeHtml(a.ip_address)}</div>
+                                    <div class="text-[10px] text-slate-400 truncate">${escapeHtml(a.main_threat)} ${a.is_banned ? "• Diblokir" : ""}</div>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[11px] font-mono font-bold shrink-0">${Number(a.count)}x</span>
+                        </button>
+                    `;
+                }).join("");
+                ovAttList.querySelectorAll(".ov-attacker-btn").forEach(btn => {
+                    btn.onclick = () => filterLogsByIp(btn.dataset.filterIp);
+                });
+            }
+
+            // --- KPI CARDS IN LOGS VIEW ---
+            document.getElementById("kpiTotalInRange").textContent = Number(s.total_in_range || 0);
+            document.getElementById("kpiTotalAllTime").textContent = `Sepanjang waktu: ${Number(s.total_all_time || 0)}`;
+            document.getElementById("kpiUniqueAttackers").textContent = Number(s.unique_attackers || 0);
+            document.getElementById("kpiRangeLabel").textContent = `Dalam ${days} hari terakhir`;
+            document.getElementById("kpiSqliXss").textContent = Number(s.sqli_xss_count || 0);
+            document.getElementById("kpiDdos").textContent = Number(s.ddos_count || 0);
+            document.getElementById("kpiOtherCount").textContent = `Lainnya: ${Number(s.other_count || 0)}`;
+            if (s.peak_day) {
+                document.getElementById("kpiPeakDay").textContent = s.peak_day.label;
+                document.getElementById("kpiPeakCount").textContent = `${Number(s.peak_day.count)} serangan pada hari itu`;
+            } else {
+                document.getElementById("kpiPeakDay").textContent = "-";
+                document.getElementById("kpiPeakCount").textContent = "Belum ada lonjakan";
+            }
+
+            // --- FULL STACKED BAR CHART + TOOLTIP ---
+            const trendWrap = document.getElementById("analyticsTrendWrap");
+            const tooltip = document.getElementById("analyticsTrendTooltip");
+            tooltip.classList.add("hidden");
+
+            trendWrap.innerHTML = `
+                <div class="relative w-full h-full">
+                    ${buildStackedTrendSvg(trend, {
+                        width: 640,
+                        height: 220,
+                        padLeft: 38,
+                        padRight: 14,
+                        padTop: 14,
+                        padBottom: 28,
+                        maxBarW: 28,
+                        interactive: true
+                    })}
+                    ${Number(s.total_in_range || 0) === 0
+                        ? '<div class="pointer-events-none absolute inset-0 flex items-center justify-center"><span class="px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] text-slate-400">Belum ada serangan pada rentang waktu ini</span></div>'
+                        : ''}
+                </div>
+            `;
+
+            const containerBox = trendWrap.parentElement;
+            trendWrap.querySelectorAll(".trend-hit-area").forEach(rect => {
+                rect.addEventListener("mouseenter", () => {
+                    rect.setAttribute("fill", "rgba(148, 163, 184, 0.08)");
+                });
+                rect.addEventListener("mousemove", (ev) => {
+                    const pt = trend[Number(rect.dataset.idx)];
+                    if (!pt) return;
+                    tooltip.innerHTML = `
+                        <div class="font-bold text-white font-mono border-b border-slate-800 pb-1 mb-1.5">${escapeHtml(pt.date)}</div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between gap-4"><span class="text-slate-400">Total</span><span class="font-mono font-bold text-white">${Number(pt.total)}</span></div>
+                            <div class="flex justify-between gap-4"><span class="text-amber-400">SQLi / XSS</span><span class="font-mono">${Number(pt.sqli_xss)}</span></div>
+                            <div class="flex justify-between gap-4"><span class="text-rose-400">DDoS / Flood</span><span class="font-mono">${Number(pt.ddos)}</span></div>
+                            <div class="flex justify-between gap-4"><span class="text-sky-400">Lainnya</span><span class="font-mono">${Number(pt.other)}</span></div>
+                        </div>
+                    `;
+                    const boxRect = containerBox.getBoundingClientRect();
+                    let left = ev.clientX - boxRect.left + 12;
+                    let top = ev.clientY - boxRect.top - 10;
+                    if (left + 165 > boxRect.width) left = Math.max(8, left - 180);
+                    if (top < 0) top = 4;
+                    if (top + 115 > boxRect.height) top = Math.max(4, boxRect.height - 115);
+                    tooltip.style.left = `${left}px`;
+                    tooltip.style.top = `${top}px`;
+                    tooltip.classList.remove("hidden");
+                });
+                rect.addEventListener("mouseleave", () => {
+                    rect.setAttribute("fill", "transparent");
+                    tooltip.classList.add("hidden");
+                });
+            });
+
+            // --- DONUT CHART (THREAT COMPOSITION) ---
+            const donutWrap = document.getElementById("analyticsDonutWrap");
+            const sqli = Number(s.sqli_xss_count || 0);
+            const ddos = Number(s.ddos_count || 0);
+            const other = Number(s.other_count || 0);
+            const total = sqli + ddos + other;
+            const r = 38;
+            const circ = 2 * Math.PI * r;
+
+            let segmentsSvg = "";
+            if (total > 0) {
+                let offset = 0;
+                [
+                    { val: sqli, color: "#f59e0b" },
+                    { val: ddos, color: "#f43f5e" },
+                    { val: other, color: "#38bdf8" }
+                ].forEach(seg => {
+                    if (seg.val <= 0) return;
+                    const len = (seg.val / total) * circ;
+                    segmentsSvg += `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${seg.color}" stroke-width="12"
+                        stroke-dasharray="${len.toFixed(2)} ${(circ - len).toFixed(2)}"
+                        stroke-dashoffset="${(-offset).toFixed(2)}" />`;
+                    offset += len;
+                });
+            }
+
+            const pct = (v) => total > 0 ? Math.round((v / total) * 100) : 0;
+            donutWrap.innerHTML = `
+                <div class="relative w-24 h-24 shrink-0">
+                    <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+                        <circle cx="50" cy="50" r="${r}" fill="none" stroke="#1e293b" stroke-width="12" />
+                        ${segmentsSvg}
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span class="text-sm font-extrabold font-mono text-white leading-none">${total}</span>
+                        <span class="text-[9px] text-slate-500 mt-0.5">total</span>
+                    </div>
+                </div>
+                <div class="space-y-2 text-[11px] flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2 h-2 rounded-sm bg-amber-500"></span>SQLi/XSS</span>
+                        <span class="font-mono text-amber-300 font-semibold">${sqli} (${pct(sqli)}%)</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2 h-2 rounded-sm bg-rose-500"></span>DDoS</span>
+                        <span class="font-mono text-rose-300 font-semibold">${ddos} (${pct(ddos)}%)</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2 h-2 rounded-sm bg-sky-400"></span>Lainnya</span>
+                        <span class="font-mono text-sky-300 font-semibold">${other} (${pct(other)}%)</span>
+                    </div>
+                </div>
+            `;
+
+            // --- TOP DOMAINS ---
+            const domList = document.getElementById("analyticsTopDomainsList");
+            if (topDomains.length === 0) {
+                domList.innerHTML = '<div class="text-[11px] text-slate-500">Belum ada serangan pada rentang waktu ini.</div>';
+            } else {
+                const maxDomCount = Math.max(1, Number(topDomains[0].count || 1));
+                domList.innerHTML = topDomains.map(d => {
+                    const wPct = Math.max(6, Math.round((Number(d.count) / maxDomCount) * 100));
+                    return `
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="font-mono text-slate-200 truncate pr-2" title="${escapeHtml(d.domain)}">${escapeHtml(d.domain)}</span>
+                                <span class="font-mono text-emerald-400 font-semibold shrink-0">${Number(d.count)}</span>
+                            </div>
+                            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                                <div class="h-full rounded-full bg-emerald-500/80" style="width: ${wPct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            // --- TOP ATTACKERS TABLE ---
+            const tbody = document.getElementById("topAttackersTableBody");
+            if (topAttackers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-500">Belum ada penyerang terdeteksi pada rentang waktu ini.</td></tr>';
+                return;
+            }
+
+            const maxAttCount = Math.max(1, Number(topAttackers[0].count || 1));
+            tbody.innerHTML = topAttackers.map((a, idx) => {
+                const rankBadgeClass = idx === 0
+                    ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                    : idx === 1
+                        ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                        : idx === 2
+                            ? "bg-sky-500/20 text-sky-300 border-sky-500/40"
+                            : "bg-slate-800 text-slate-400 border-slate-700";
+
+                const barPct = Math.max(8, Math.round((Number(a.count) / maxAttCount) * 100));
+                const threatColor = a.main_threat === "SQLi / XSS"
+                    ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                    : a.main_threat === "DDoS / Flood"
+                        ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                        : "bg-sky-500/15 text-sky-300 border-sky-500/30";
+
+                const domainsArr = Array.isArray(a.domains) ? a.domains : [];
+                const domSummary = domainsArr.length > 0 ? domainsArr.join(", ") : "-";
+                const firstDomain = domainsArr.length > 0 ? domainsArr[0] : "";
+
+                const actionHtml = a.is_banned
+                    ? `<button type="button" data-go-ban="${escapeHtml(a.ip_address)}" class="top-att-go-ban px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-[10px] font-bold transition">Sedang Diblokir</button>`
+                    : CAN_CREATE_OR_EDIT_BAN
+                        ? `<button type="button" data-ban-ip="${escapeHtml(a.ip_address)}" data-ban-dom="${escapeHtml(firstDomain)}" class="top-att-ban-btn bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Blokir IP</button>`
+                        : `<span class="text-slate-500 text-[11px]">Tidak Diblokir</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-2.5 px-4">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-md border text-[10px] font-bold font-mono ${rankBadgeClass}">${idx + 1}</span>
+                        </td>
+                        <td class="py-2.5 px-4">
+                            <button type="button" data-filter-ip="${escapeHtml(a.ip_address)}" class="top-att-filter font-mono font-bold text-white hover:text-emerald-400 transition">
+                                ${escapeHtml(a.ip_address)}
+                            </button>
+                        </td>
+                        <td class="py-2.5 px-4">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-amber-300 w-7">${Number(a.count)}x</span>
+                                <div class="w-16 h-1.5 rounded-full bg-slate-800 overflow-hidden hidden sm:block">
+                                    <div class="h-full rounded-full bg-rose-500/80" style="width: ${barPct}%"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-4">
+                            <span class="px-2 py-0.5 rounded-full border text-[10px] font-semibold ${threatColor}">${escapeHtml(a.main_threat)}</span>
+                        </td>
+                        <td class="py-2.5 px-4 text-slate-300 max-w-[180px] truncate" title="${escapeHtml(domSummary)}">${escapeHtml(domSummary)}</td>
+                        <td class="py-2.5 px-4 font-mono text-[11px] text-slate-400">${escapeHtml(a.last_seen || "-")}</td>
+                        <td class="py-2.5 px-4 text-right">${actionHtml}</td>
+                    </tr>
+                `;
+            }).join("");
+
+            tbody.querySelectorAll(".top-att-filter").forEach(btn => {
+                btn.onclick = () => filterLogsByIp(btn.dataset.filterIp);
+            });
+            tbody.querySelectorAll(".top-att-go-ban").forEach(btn => {
+                btn.onclick = () => {
+                    document.getElementById("searchBannedInput").value = btn.dataset.goBan;
+                    renderBannedTable();
+                    switchView("banned");
+                };
+            });
+            tbody.querySelectorAll(".top-att-ban-btn").forEach(btn => {
+                btn.onclick = () => openManualBanModal(btn.dataset.banIp, btn.dataset.banDom);
+            });
+        }
+
+        function filterLogsByIp(ip) {
+            document.getElementById("searchLogsInput").value = ip || "";
+            renderLogsTable();
+            switchView("logs");
+            document.getElementById("searchLogsInput").scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        async function loadLogsAndAnalytics(notify = false) {
+            await Promise.all([loadLogs(false), loadAnalytics(false)]);
+            if (notify) showToast("Log serangan & analitik diperbarui", "info");
         }
 
         // --- USERS MANAGEMENT (ADMIN & AUDITOR) ---
@@ -2172,7 +2952,7 @@
                 const data = await res.json().catch(() => ({}));
                 closeManualBanModal();
                 showToast(data.message || `IP ${ip_address} berhasil diblokir`);
-                await loadBannedIps(false);
+                await Promise.all([loadBannedIps(false), loadAnalytics(false)]);
             } else {
                 const err = await res.json().catch(() => ({}));
                 showToast(err.detail || "Gagal memblokir IP", "error");
@@ -2269,7 +3049,7 @@
                     if (handleUnauthorized(res)) return;
                     if (res.ok) {
                         showToast(`Blokir untuk IP ${ip} berhasil dibuka`);
-                        await loadBannedIps(false);
+                        await Promise.all([loadBannedIps(false), loadAnalytics(false)]);
                     } else {
                         const err = await res.json().catch(() => ({}));
                         showToast(err.detail || "Gagal membuka blokir IP di database", "error");
@@ -2356,7 +3136,7 @@
             if (handleUnauthorized(res)) return;
             if (res.ok) {
                 showToast("Baris log serangan dihapus");
-                await loadLogs(false);
+                await Promise.all([loadLogs(false), loadAnalytics(false)]);
             } else {
                 const err = await res.json().catch(() => ({}));
                 showToast(err.detail || "Gagal menghapus log serangan", "error");
@@ -2375,7 +3155,7 @@
                     if (handleUnauthorized(res)) return;
                     if (res.ok) {
                         showToast("Seluruh log serangan telah dibersihkan");
-                        await loadLogs(false);
+                        await Promise.all([loadLogs(false), loadAnalytics(false)]);
                     } else {
                         const err = await res.json().catch(() => ({}));
                         showToast(err.detail || "Gagal membersihkan log di database", "error");
@@ -2396,7 +3176,7 @@
                 }
             });
             if (anyExpired) {
-                loadBannedIps(false);
+                Promise.all([loadBannedIps(false), loadAnalytics(false)]);
             } else {
                 renderBannedTable();
                 renderOverviewLists();
@@ -2407,6 +3187,8 @@
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
                 e.preventDefault();
                 focusGlobalSearch();
+            } else if (e.key === "Escape") {
+                closeChangePasswordModal();
             }
         });
 
